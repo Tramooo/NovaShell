@@ -1,0 +1,23 @@
+<UserControl x:Class="NovaShell.Views.LevelsView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:controls="clr-namespace:NovaShell.Controls">
+    <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Margin="4,14,0,10">
+        <DockPanel Width="52">
+            <Button x:Name="MuteButton" DockPanel.Dock="Bottom" Style="{StaticResource BarButton}" Margin="0,8,0,0"
+                    ToolTip="Muto" ToolTipService.Placement="Left" Click="Mute_Click">
+                <TextBlock x:Name="VolumeIcon" Text="&#xE767;" FontFamily="{StaticResource IconFont}" FontSize="16"
+                           Foreground="{DynamicResource AccentBrush}" />
+            </Button>
+            <TextBlock x:Name="VolumeText" DockPanel.Dock="Top" FontSize="12" HorizontalAlignment="Center" Margin="0,0,0,8" />
+            <controls:LevelSlider x:Name="VolumeSlider" Width="40" />
+        </DockPanel>
+
+        <DockPanel x:Name="Brightness" Width="52" Visibility="Collapsed">
+            <TextBlock DockPanel.Dock="Bottom" Text="&#xE706;" FontFamily="{StaticResource IconFont}" FontSize="16"
+                       Margin="0,18,0,10" HorizontalAlignment="Center" Foreground="{DynamicResource AccentBrush}" ToolTip="Luminosità" />
+            <TextBlock x:Name="BrightnessText" DockPanel.Dock="Top" FontSize="12" HorizontalAlignment="Center" Margin="0,0,0,8" />
+            <controls:LevelSlider x:Name="BrightnessSlider" Width="40" />
+        </DockPanel>
+    </StackPanel>
+</UserControl>

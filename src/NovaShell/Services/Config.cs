@@ -1,0 +1,119 @@
+using System.IO;
+using System.Text.Json;
+using System.Windows.Threading;
+
+namespace NovaShell.Services;
+
+/// <summary>Preferenze dell'utente, salvate in %LOCALAPPDATA%\NovaShell\impostazioni.json.</summary>
+public sealed class Config
+{
+    /// <summary>L'utente ha letto cosa cambia e ha accettato.</summary>
+    public bool Welcomed { get; set; }
+
+    // Aspetto
+    public bool AutoColor { get; set; } = true;
+    public double Hue { get; set; } = 290;
+    public bool SyncWindows { get; set; } = true;
+    public double FrameThickness { get; set; } = 10;
+    public double CornerRadius { get; set; } = 22;
+    public double AnimationScale { get; set; } = 1;
+    public bool HideDesktopIcons { get; set; }
+
+    // Finestre
+    public bool Tiling { get; set; } = true;
+    public double Gap { get; set; } = 10;
+    public bool ActiveBorder { get; set; } = true;
+
+    // Pannelli
+    public bool HoverTop { get; set; } = true;
+    public bool HoverRight { get; set; } = true;
+    public bool Notifications { get; set; } = true;
+    public bool Banners { get; set; } = true;
+
+    /// <summary>Azione → combinazione, solo per quelle diverse dal valore iniziale. Vuoto = nessuna.</summary>
+    public Dictionary<string, string> Shortcuts { get; set; } = new();
+
+    private static readonly JsonSerializerOptions Json = new() { WriteIndented = true };
+    private static DispatcherTimer? _saveTimer;
+
+    private static string FilePath => Path.Combine(App.DataFolder, "impostazioni.json");
+
+    public static Config Current { get; private set; } = Load();
+
+    public static event Action? Changed;
+
+    /// <summary>Modifica le preferenze: si applicano subito e si salvano poco dopo.</summary>
+    public static void Set(Action<Config> change)
+    {
+        change(Current);
+        Notify();
+    }
+
+    /// <summary>Torna ai valori iniziali, tranne i consensi dati al primo avvio.</summary>
+    public static void Reset()
+    {
+        Current = new Config
+        {
+            Welcomed = Current.Welcomed, SyncWindows = Current.SyncWindows, Notifications = Current.Notifications,
+        };
+        Notify();
+    }
+
+    private static void Notify()
+    {
+        Changed?.Invoke();
+        if (_saveTimer == null)
+        {
+            _saveTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(400) };
+            _saveTimer.Tick += (_, _) => Flush();
+        }
+        _saveTimer.Stop();
+        _saveTimer.Start();
+    }
+
+    /// <summary>Salva subito, se c'è qualcosa in sospeso.</summary>
+    public static void Flush()
+    {
+        if (_saveTimer is not { IsEnabled: true }) return;
+        _saveTimer.Stop();
+        try
+        {
+            // Scrive a parte e poi sostituisce: un'interruzione non lascia un file a metà
+            File.WriteAllText(FilePath + ".tmp", JsonSerializer.Serialize(Current, Json));
+            File.Move(FilePath + ".tmp", FilePath, overwrite: true);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            App.Log("Impostazioni non salvate", ex);
+        }
+    }
+
+    private static Config Load()
+    {
+        try
+        {
+            if (!File.Exists(FilePath)) return new Config();
+            var config = JsonSerializer.Deserialize<Config>(File.ReadAllText(FilePath)) ?? new Config();
+            // Il file si può modificare a mano: valori assurdi renderebbero la shell inutilizzabile
+            config.Hue = Math.Clamp(config.Hue, 0, 360);
+            config.FrameThickness = Math.Clamp(config.FrameThickness, 4, 24);
+            config.CornerRadius = Math.Clamp(config.CornerRadius, 8, 32);
+            config.AnimationScale = Math.Clamp(config.AnimationScale, 0, 2);
+            config.Gap = Math.Clamp(config.Gap, 0, 32);
+            config.Shortcuts ??= new();
+            return config;
+        }
+        catch (Exception ex)
+        {
+            App.Log("Impostazioni illeggibili: uso quelle iniziali e tengo il vecchio file come impostazioni.json.errore", ex);
+            try
+            {
+                File.Copy(FilePath, FilePath + ".errore", overwrite: true);
+            }
+            catch (IOException)
+            {
+            }
+            return new Config();
+        }
+    }
+}

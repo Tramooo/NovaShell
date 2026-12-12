@@ -1,0 +1,51 @@
+<UserControl x:Class="NovaShell.Views.SessionView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <UserControl.Resources>
+        <!-- Tag = icona, Content = testo -->
+        <Style TargetType="Button">
+            <Setter Property="Height" Value="42" />
+            <Setter Property="FocusVisualStyle" Value="{x:Null}" />
+            <Setter Property="Foreground" Value="{DynamicResource TextBrush}" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="Bd" CornerRadius="14" Background="Transparent" Padding="14,0">
+                            <StackPanel Orientation="Horizontal">
+                                <TextBlock Text="{TemplateBinding Tag}" FontFamily="{StaticResource IconFont}" FontSize="16" Width="30"
+                                           VerticalAlignment="Center" Foreground="{DynamicResource AccentBrush}" />
+                                <TextBlock Text="{TemplateBinding Content}" FontSize="13" VerticalAlignment="Center" />
+                            </StackPanel>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Bd" Property="Background" Value="{DynamicResource HoverBrush}" />
+                            </Trigger>
+                            <Trigger Property="IsKeyboardFocused" Value="True">
+                                <Setter TargetName="Bd" Property="Background" Value="{DynamicResource ContainerHighBrush}" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+        <Style x:Key="Line" TargetType="Border">
+            <Setter Property="Height" Value="1" />
+            <Setter Property="Margin" Value="14,5" />
+            <Setter Property="Background" Value="{DynamicResource OutlineBrush}" />
+        </Style>
+    </UserControl.Resources>
+
+    <StackPanel Margin="4,8,12,8" KeyboardNavigation.DirectionalNavigation="Cycle">
+        <Button x:Name="LockButton" Tag="&#xE72E;" Content="Blocca" Click="Lock_Click" />
+        <Button Tag="&#xF3B1;" Content="Disconnetti" Click="Logoff_Click" />
+        <Button Tag="&#xE777;" Content="Riavvia" Click="Restart_Click" />
+        <Button Tag="&#xE7E8;" Content="Arresta il sistema" Click="Shutdown_Click" />
+        <Border Style="{StaticResource Line}" />
+        <Button Tag="&#xE713;" Content="Impostazioni" Click="Settings_Click" />
+        <Button Tag="&#xE9D9;" Content="Gestione attività" Click="TaskManager_Click" />
+        <Border Style="{StaticResource Line}" />
+        <Button x:Name="RestoreExplorer" Tag="&#xEC50;" Content="Riapri explorer ed esci" Click="RestoreExplorer_Click" />
+        <Button Tag="&#xE711;" Content="Esci da NovaShell" Click="Exit_Click" />
+    </StackPanel>
+</UserControl>

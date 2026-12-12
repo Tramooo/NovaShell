@@ -1,0 +1,212 @@
+# NovaShell
+
+Una shell personalizzata per Windows: sostituisce barra, menu Start e aspetto di `explorer.exe`.
+È scritta in WPF su .NET 10 e usa [ManagedShell](https://github.com/cairoshell/ManagedShell)
+per le parti di basso livello: icone di sistema (tray), elenco delle finestre e spazio riservato alla barra.
+
+*In English: NovaShell is a desktop shell for Windows 11 inspired by Hyprland and caelestia-dots: side bar, animated
+panels, launcher, tiling with workspaces, and colours taken from your wallpaper. The interface is in Italian.*
+
+> **Stato**: versione 0.1, provata solo in una macchina virtuale.
+
+## Cosa cambia in Windows
+
+Al primo avvio NovaShell lo spiega e chiede il consenso; prima non tocca nulla. Finché è aperta:
+- nasconde la barra delle applicazioni;
+- sposta e ridimensiona le finestre;
+- usa il tasto `Win`;
+- se vuoi, cambia modalità scura e colore principale di Windows, legge le notifiche e parte all'accensione.
+
+Uscendo (`Ctrl+Alt+Shift+Q`) rimette tutto com'era. Non si collega a internet: vedi [PRIVACY.md](PRIVACY.md).
+
+**Per disinstallarla**: Impostazioni (`Win+,`) → Sistema → *Disinstalla*, poi cancella la cartella del programma.
+
+## Cosa c'è già
+
+- **Cornice arrotondata** intorno allo schermo: le finestre massimizzate restano dentro.
+- **Sfondo**: è quello di Windows, si cambia dalle impostazioni o con il clic destro sul desktop.
+- **Colori automatici**: tutto il tema è ricavato dallo sfondo.
+- **Barra verticale a sinistra** con:
+  - pulsante del launcher;
+  - finestre aperte (clic per attivare o minimizzare, rotellina o clic destro per chiudere);
+  - orologio;
+  - icone di sistema funzionanti;
+  - pulsante di sessione.
+- **Pannelli animati** che escono dalla cornice. Si chiudono con `Esc`, cliccando altrove o allontanando il mouse:
+  - **dashboard** in alto: calendario, musica, CPU, RAM e disco. Mouse sul bordo alto o clic sull'orologio;
+  - **notifiche e controlli rapidi** a destra: Wi-Fi, Bluetooth, avvisi, tiling. `Win+A` o clic sulla campanella;
+  - **volume e luminosità** a destra. Mouse sul bordo destro. La luminosità compare solo se lo schermo la supporta;
+  - **sessione** a sinistra: blocca, disconnetti, riavvia, spegni, impostazioni. Clic sul pulsante in basso.
+- **Impostazioni** (`Win+,`): colori, cornice, animazioni, tiling, pannelli e scorciatoie. Si applicano subito.
+  Sono salvate in `%LOCALAPPDATA%\NovaShell\impostazioni.json`.
+- **Notifiche**: avviso in alto a destra ed elenco nel pannello. Per non vedere anche gli avvisi di Windows,
+  attiva lì *Non disturbare*.
+- **Tiling** come Hyprland: ogni nuova finestra divide in due quella attiva. Vale per lo schermo principale.
+- **9 workspace**, con indicatore nella barra (clic o rotellina per cambiare).
+- **Colori di Windows** presi dallo sfondo: modalità scura e colore principale. Uscendo tornano i tuoi.
+- **Launcher** dal basso (tasto `Win` oppure `Alt+Spazio`): cerca tra tutte le app installate, sia classiche sia dello Store.
+  - Frecce per muoverti, `Invio` per aprire, `Esc` per chiudere.
+- **Avvio automatico** dei programmi quando manca explorer (chiavi `Run` e `RunOnce`, cartelle Esecuzione automatica).
+  - Rispetta le voci disattivate da Gestione attività.
+- **Vie di fuga**:
+  - `Ctrl+Alt+Shift+E` chiude NovaShell e riapre explorer;
+  - `Ctrl+Alt+Shift+Q` chiude NovaShell e fa ricomparire la taskbar di Windows.
+- **Log degli errori** in `%LOCALAPPDATA%\NovaShell\novashell.log`.
+
+## Scorciatoie
+
+Tiling, workspace e tasto `Win` sono attivi solo nelle modalità 2 e 3 (vedi sotto).
+
+| Tasti | Azione |
+|---|---|
+| `Win` | Launcher |
+| `Win+A` | Notifiche e controlli rapidi |
+| `Win+0` | Dashboard |
+| `Win+,` | Impostazioni di NovaShell |
+| `Win+Invio` | Terminale |
+| `Win+frecce` | Passa alla finestra accanto |
+| `Win+Shift+frecce` | Scambia la finestra con quella accanto |
+| `Win+Ctrl+frecce` | Ridimensiona |
+| `Win+1…9` | Cambia workspace |
+| `Win+Shift+1…9` | Porta la finestra in un altro workspace |
+| `Win+F` | Ingrandisci o ripristina |
+| `Win+T` | Finestra libera, o di nuovo a riquadro |
+| `Win+Shift+T` | Sospende o riattiva il tiling |
+| `Win+Q` | Chiudi finestra |
+
+Tranne launcher, frecce e workspace, si cambiano tutte dalle impostazioni. `Win+L` e `Win+G` restano di Windows.
+
+Con il mouse: trascina una finestra su un'altra per scambiarle, o un bordo per ridimensionare.
+Le altre combinazioni (`Win+E`, `Win+R`, `Win+I`, …) restano quelle di Windows.
+
+Limiti:
+- le finestre dei programmi avviati come amministratore non si possono spostare, e mentre una è attiva le scorciatoie non rispondono;
+- alcune app hanno una dimensione minima e possono uscire dal loro riquadro.
+
+Se NovaShell si chiude di colpo, riavviala oppure lancia `NovaShell.exe --restore`:
+riporta in vista le finestre nascoste e, il secondo, anche taskbar e colori di Windows.
+
+## Tre modi di usarla
+
+### 1. Sviluppo: accanto a explorer (sicuro)
+
+```powershell
+dotnet run --project src\NovaShell -- --beside
+```
+
+La barra si mette a sinistra e le finestre massimizzate le lasciano spazio. La taskbar di Windows resta dov'è.
+
+### 2. Sopra a explorer nascosto (consigliato)
+
+È quello che succede aprendo `NovaShell.exe`. Per farla partire con Windows basta l'interruttore in
+Impostazioni → Sistema, oppure gli script qui sotto. La taskbar è nascosta. Explorer resta attivo sotto, quindi Impostazioni,
+app UWP e scorciatoie come `Win+E` funzionano. Nella VM explorer e i suoi processi usano circa 210 MB di RAM,
+NovaShell circa 80.
+
+```powershell
+.\scripts\publish.ps1
+.\scripts\install-shell.ps1
+```
+
+### 3. Senza explorer
+
+NovaShell prende il posto di explorer. Usa meno RAM, ma **Impostazioni**, **Calcolatrice** e le altre app UWP
+non si aprono, perché si appoggiano a una parte di Windows che vive dentro explorer.
+
+```powershell
+.\scripts\install-shell.ps1 -SenzaExplorer
+```
+
+Le modalità 2 e 3 valgono solo per il tuo utente, dopo esserti disconnesso e rientrato.
+**Provale prima in una macchina virtuale Hyper-V.** Per tornare indietro:
+- `.\scripts\restore-explorer.ps1`, poi disconnettiti e rientra;
+- se vedi uno schermo vuoto: `Ctrl+Alt+Canc` → Gestione attività → *Esegui nuova attività* → `powershell`,
+  poi lancia `restore-explorer.ps1`.
+
+## Provarla in una macchina virtuale
+
+### Una volta sola, sul tuo PC
+
+1. **Attiva Hyper-V**: apri PowerShell come amministratore nella cartella del progetto, esegui
+   `powershell -ExecutionPolicy Bypass -File scripts\vm\enable-hyperv.ps1` e riavvia.
+2. **Scarica l'ISO di Windows 11** dal sito Microsoft ("Download Windows 11 Disk Image (ISO)").
+3. **Crea la VM**, sempre come amministratore:
+   `powershell -ExecutionPolicy Bypass -File scripts\vm\create-vm.ps1 -IsoPath "C:\...\Win11.iso"`
+4. **Installa Windows nella VM**:
+   - aprila da *Gestione Hyper-V*, premi *Avvia* e poi un tasto quando compare "Press any key…";
+   - scegli *Non ho un codice Product Key* e l'edizione Pro. Per i test non serve attivarla.
+5. **Nella VM, disattiva Smart App Control** (Sicurezza di Windows → Controllo app e browser),
+   altrimenti blocca NovaShell come sul tuo PC. È una VM di prova, quindi non è un rischio.
+6. **Crea un checkpoint** chiamato "Windows pulito": clic destro sulla VM → *Checkpoint*.
+   Se rompi qualcosa, torni lì in pochi secondi.
+
+### Ogni volta che vuoi provare una nuova versione
+
+1. Sul tuo PC: `powershell -ExecutionPolicy Bypass -File scripts\publish.ps1`
+2. Chiudi NovaShell nella VM (`Ctrl+Alt+Shift+Q`), poi dal tuo PC copiala in `C:\NovaShell`:
+   `powershell -ExecutionPolicy Bypass -File scripts\vm\deploy.ps1`
+3. Doppio clic su `NovaShell.exe`. Per la prova più prudente, accanto alla taskbar: `NovaShell.exe --beside`.
+4. Poi all'avvio di Windows:
+   - nella VM esegui `powershell -ExecutionPolicy Bypass -File C:\NovaShell\install-shell.ps1`;
+   - disconnettiti e rientra.
+5. Per tornare indietro: `Ctrl+Alt+Shift+E`, oppure `restore-explorer.ps1`, oppure ripristini il checkpoint.
+
+## Struttura
+
+| File | Cosa fa |
+|---|---|
+| `App.xaml` | Stili comuni e colori di partenza |
+| `Services/Config.cs` | Preferenze salvate |
+| `Services/Autostart.cs` | Avvio con Windows |
+| `Views/WelcomeWindow.cs` | Primo avvio: cosa cambia e consensi |
+| `Services/Shortcuts.cs` | Azioni e combinazioni di tasti |
+| `Services/NotificationService.cs`, `RadioService.cs` | Notifiche, Wi-Fi e Bluetooth |
+| `Views/SettingsWindow.cs`, `QuickView.cs`, `BannerView.cs` | Impostazioni, pannello rapido, avvisi |
+| `Services/Theme.cs` | Ricava la palette dallo sfondo |
+| `Services/WindowsColors.cs` | Porta i colori nelle app di Windows e li ripristina |
+| `Services/TaskbarGuard.cs` | Ricorda e ripristina la taskbar di Windows |
+| `Tiling/WindowManager.cs` | Finestre, workspace e comandi |
+| `Tiling/TileTree.cs` | Come si divide lo spazio |
+| `Controls/WorkspaceStrip.cs` | Indicatore dei workspace |
+| `Services/Wallpaper.cs` | Legge e cambia lo sfondo di Windows |
+| `App.xaml.cs` | Avvio, modalità shell o sviluppo, scorciatoie, uscita |
+| `Views/SideBar` | La barra verticale |
+| `Views/ScreenFrame.cs` | Bordi e angoli della cornice |
+| `Views/WallpaperWindow.cs` | Lo sfondo, solo senza explorer |
+| `Views/Drawers.cs` | Quali pannelli ci sono e da dove escono |
+| `Views/Drawer.cs` | Finestra di un pannello: apertura, chiusura, focus |
+| `Controls/DrawerPanel.cs` | Forma animata del pannello |
+| `Views/LauncherView`, `DashboardView`, `LevelsView`, `SessionView` | Contenuto dei pannelli |
+| `Services/MediaService.cs`, `AudioService.cs`, `BrightnessService.cs`, `SystemStats.cs` | Musica, volume, luminosità, risorse |
+| `Services/AppCatalog.cs` | Elenco, icone e avvio delle app (`shell:AppsFolder`) |
+| `Services/StartupRunner.cs` | Programmi in esecuzione automatica |
+| `Services/HotkeyService.cs` | Scorciatoie globali |
+| `Services/WinKeyService.cs` | Il tasto Win apre il launcher |
+
+## Prossimi passi
+
+- Interfaccia in inglese.
+- Batteria nel pannello rapido.
+- Notifiche in modalità senza explorer: da verificare.
+- Tiling su più schermi e finestre che scivolano al loro posto.
+
+## Code signing policy
+
+Le versioni **non sono ancora firmate**: dove è attivo Smart App Control, Windows le blocca. Non disattivarlo per NovaShell.
+L'idea è chiedere la firma gratuita per progetti open source a [SignPath Foundation](https://signpath.org).
+
+Ogni versione nasce dal codice pubblico con `.github/workflows/build.yml`. Privacy: [PRIVACY.md](PRIVACY.md).
+
+## Licenza
+
+Copyright (C) 2026 NovaShell contributors
+
+NovaShell è software libero: puoi ridistribuirla e modificarla secondo la [GNU General Public License](LICENSE),
+versione 3 o successiva. Chi distribuisce una versione modificata deve renderne disponibile il codice con la stessa licenza.
+È distribuita **senza alcuna garanzia**.
+
+*Additional permission under GNU GPL version 3 section 7: you may combine NovaShell with the Microsoft .NET runtime,
+WPF, Windows Forms and Windows SDK .NET projections, and convey the resulting work, even where those components
+are covered by Microsoft license terms.*
+
+I componenti di altri sono elencati in [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).

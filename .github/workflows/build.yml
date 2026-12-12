@@ -1,0 +1,30 @@
+# Compila NovaShell dal codice pubblico. Niente viene firmato né pubblicato da qui:
+# il risultato si scarica dalla pagina dell'esecuzione.
+name: build
+
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+      - name: Compila
+        shell: pwsh
+        run: ./scripts/publish.ps1
+      - uses: actions/upload-artifact@v4
+        with:
+          name: NovaShell
+          path: dist/NovaShell
+          if-no-files-found: error

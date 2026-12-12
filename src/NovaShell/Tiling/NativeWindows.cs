@@ -1,0 +1,169 @@
+using System.Runtime.InteropServices;
+using System.Text;
+using static NovaShell.Services.WindowTools;
+
+namespace NovaShell.Tiling;
+
+/// <summary>Chiamate di Windows sulle finestre degli altri programmi.</summary>
+internal static class NativeWindows
+{
+    public const uint EVENT_FOREGROUND = 0x3, EVENT_MOVESIZESTART = 0xA, EVENT_MOVESIZEEND = 0xB,
+                      EVENT_MINIMIZESTART = 0x16, EVENT_MINIMIZEEND = 0x17,
+                      EVENT_CREATE = 0x8000, EVENT_HIDE = 0x8003, EVENT_CLOAKED = 0x8017, EVENT_UNCLOAKED = 0x8018;
+
+    public const int SW_HIDE = 0, SW_MAXIMIZE = 3, SW_SHOWNOACTIVATE = 4, SW_SHOWNA = 8, SW_RESTORE = 9;
+
+    private const int GWL_STYLE = -16, GWL_EXSTYLE = -20;
+    private const int WS_CAPTION = 0xC00000, WS_THICKFRAME = 0x40000, WS_MAXIMIZEBOX = 0x10000;
+    private const int WS_EX_TOOLWINDOW = 0x80, WS_EX_APPWINDOW = 0x40000, WS_EX_NOACTIVATE = 0x8000000;
+    private const uint SWP_NOSIZE = 1, SWP_NOMOVE = 2, SWP_NOZORDER = 4, SWP_NOACTIVATE = 0x10, SWP_ASYNC = 0x4000;
+    private const int DWMWA_EXTENDED_FRAME_BOUNDS = 9, DWMWA_CLOAKED = 14, DWMWA_BORDER_COLOR = 34;
+
+    public delegate void WinEventProc(IntPtr hook, uint ev, IntPtr hWnd, int obj, int child, uint thread, uint time);
+    private delegate bool EnumProc(IntPtr hWnd, IntPtr lParam);
+
+    [StructLayout(LayoutKind.Sequential)]
+    private struct CursorPoint { public int X, Y; }
+
+    [StructLayout(LayoutKind.Sequential)]
+    private struct MonitorInfo { public int Size; public PixelRect Monitor, Work; public int Flags; }
+
+    [DllImport("user32.dll")] private static extern IntPtr SetWinEventHook(uint min, uint max, IntPtr module, WinEventProc proc, uint pid, uint thread, uint flags);
+    [DllImport("user32.dll")] public static extern bool UnhookWinEvent(IntPtr hook);
+    [DllImport("user32.dll")] private static extern bool EnumWindows(EnumProc proc, IntPtr lParam);
+    [DllImport("user32.dll")] public static extern bool IsWindow(IntPtr hWnd);
+    [DllImport("user32.dll")] public static extern bool IsWindowVisible(IntPtr hWnd);
+    [DllImport("user32.dll")] public static extern bool IsIconic(IntPtr hWnd);
+    [DllImport("user32.dll")] public static extern bool IsZoomed(IntPtr hWnd);
+    [DllImport("user32.dll")] public static extern bool ShowWindowAsync(IntPtr hWnd, int command);
+    [DllImport("user32.dll")] public static extern IntPtr GetShellWindow();
+    [DllImport("user32.dll")] private static extern IntPtr GetWindow(IntPtr hWnd, int command);
+    [DllImport("user32.dll")] private static extern IntPtr GetAncestor(IntPtr hWnd, int flags);
+    [DllImport("user32.dll")] private static extern int GetWindowLong(IntPtr hWnd, int index);
+    [DllImport("user32.dll")] private static extern uint GetWindowThreadProcessId(IntPtr hWnd, out uint pid);
+    [DllImport("user32.dll", CharSet = CharSet.Unicode)] private static extern int GetClassName(IntPtr hWnd, StringBuilder text, int max);
+    [DllImport("user32.dll")] private static extern bool GetWindowRect(IntPtr hWnd, out PixelRect rect);
+    [DllImport("user32.dll")] private static extern bool GetCursorPos(out CursorPoint point);
+    [DllImport("user32.dll")] private static extern bool PostMessage(IntPtr hWnd, int msg, IntPtr wParam, IntPtr lParam);
+    [DllImport("user32.dll")] private static extern IntPtr MonitorFromWindow(IntPtr hWnd, uint flags);
+    [DllImport("user32.dll")] private static extern IntPtr MonitorFromPoint(long point, uint flags);
+    [DllImport("user32.dll")] private static extern bool GetMonitorInfo(IntPtr monitor, ref MonitorInfo info);
+    [DllImport("user32.dll", SetLastError = true)] private static extern bool SetWindowPos(IntPtr hWnd, IntPtr after, int x, int y, int cx, int cy, uint flags);
+    [DllImport("user32.dll")] private static extern uint SendInput(uint count, byte[] inputs, int size);
+    [DllImport("dwmapi.dll")] private static extern int DwmGetWindowAttribute(IntPtr hWnd, int attribute, out PixelRect value, int size);
+    [DllImport("dwmapi.dll")] private static extern int DwmGetWindowAttribute(IntPtr hWnd, int attribute, out int value, int size);
+    [DllImport("dwmapi.dll")] private static extern int DwmSetWindowAttribute(IntPtr hWnd, int attribute, ref uint value, int size);
+
+    public static IntPtr Listen(uint min, uint max, WinEventProc proc) =>
+        SetWinEventHook(min, max, IntPtr.Zero, proc, 0, 0, 2); // 2 = ignora le finestre di NovaShell
+
+    public static List<IntPtr> AllVisible()
+    {
+        var result = new List<IntPtr>();
+        EnumWindows((h, _) =>
+        {
+            if (IsWindowVisible(h)) result.Add(h);
+            return true;
+        }, IntPtr.Zero);
+        return result;
+    }
+
+    public static uint ProcessOf(IntPtr h)
+    {
+        GetWindowThreadProcessId(h, out uint pid);
+        return pid;
+    }
+
+    public static bool IsCloaked(IntPtr h) => DwmGetWindowAttribute(h, DWMWA_CLOAKED, out int value, 4) == 0 && value != 0;
+
+    private static string ClassOf(IntPtr h)
+    {
+        var name = new StringBuilder(128);
+        GetClassName(h, name, name.Capacity);
+        return name.ToString();
+    }
+
+    /// <summary>Finestra principale di un programma, di quelle che compaiono nella barra.</summary>
+    public static bool IsAppWindow(IntPtr h)
+    {
+        int style = GetWindowLong(h, GWL_STYLE), ex = GetWindowLong(h, GWL_EXSTYLE);
+        if ((style & WS_CAPTION) != WS_CAPTION || (ex & WS_EX_TOOLWINDOW) != 0) return false;
+        if ((ex & WS_EX_NOACTIVATE) != 0 && (ex & WS_EX_APPWINDOW) == 0) return false;
+        if (GetWindow(h, 4) != IntPtr.Zero || ProcessOf(h) == Environment.ProcessId || IsCloaked(h)) return false;
+
+        return ClassOf(h) is not ("Progman" or "WorkerW" or "Shell_TrayWnd" or "Shell_SecondaryTrayWnd"
+            or "Windows.UI.Core.CoreWindow" or "XamlExplorerHostIslandWindow" or "PseudoConsoleWindow");
+    }
+
+    /// <summary>Le finestre a dimensione fissa restano libere.</summary>
+    public static bool IsResizable(IntPtr h) =>
+        (GetWindowLong(h, GWL_STYLE) & (WS_THICKFRAME | WS_MAXIMIZEBOX)) == (WS_THICKFRAME | WS_MAXIMIZEBOX);
+
+    public static bool IsOnPrimary(IntPtr h) => MonitorFromWindow(h, 2) == MonitorFromPoint(0, 1);
+
+    /// <summary>Occupa tutto lo schermo senza barra del titolo: un video, un gioco, il browser con F11.</summary>
+    public static bool IsFullScreen(IntPtr h)
+    {
+        if ((GetWindowLong(h, GWL_STYLE) & WS_CAPTION) == WS_CAPTION || ClassOf(h) is "Progman" or "WorkerW") return false; // non il desktop
+        var info = new MonitorInfo { Size = Marshal.SizeOf<MonitorInfo>() };
+        return GetWindowRect(h, out var r) && GetMonitorInfo(MonitorFromWindow(h, 2), ref info)
+               && r.Left <= info.Monitor.Left && r.Top <= info.Monitor.Top && r.Right >= info.Monitor.Right && r.Bottom >= info.Monitor.Bottom;
+    }
+
+    /// <summary>Falso per i programmi avviati come amministratore: Windows non permette di spostarli.</summary>
+    public static bool CanControl(IntPtr h) =>
+        SetWindowPos(h, IntPtr.Zero, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE | SWP_ASYNC);
+
+    /// <summary>Finestre di dialogo che appartengono a un'altra.</summary>
+    public static List<IntPtr> VisibleOwned(IntPtr owner) =>
+        AllVisible().Where(h => h != owner && GetAncestor(h, 3) == owner).ToList();
+
+    /// <summary>Rettangolo che si vede, senza il bordo invisibile che Windows mette intorno alle finestre.</summary>
+    public static PixelRect VisibleRect(IntPtr h) =>
+        DwmGetWindowAttribute(h, DWMWA_EXTENDED_FRAME_BOUNDS, out PixelRect rect, 16) == 0 ? rect : default;
+
+    public static void MoveVisibleRect(IntPtr h, PixelRect target, ref PixelRect margins)
+    {
+        GetWindowRect(h, out var full);
+        if (IsWindowVisible(h) && !IsIconic(h) && !IsCloaked(h))
+        {
+            var seen = VisibleRect(h);
+            margins = new PixelRect
+            {
+                Left = Margin(seen.Left - full.Left), Top = Margin(seen.Top - full.Top),
+                Right = Margin(full.Right - seen.Right), Bottom = Margin(full.Bottom - seen.Bottom),
+            };
+        }
+        var wanted = new PixelRect
+        {
+            Left = target.Left - margins.Left, Top = target.Top - margins.Top,
+            Right = target.Right + margins.Right, Bottom = target.Bottom + margins.Bottom,
+        };
+        if (wanted.Equals(full)) return;
+        SetWindowPos(h, IntPtr.Zero, wanted.Left, wanted.Top, wanted.Width, wanted.Height, SWP_NOZORDER | SWP_NOACTIVATE | SWP_ASYNC);
+    }
+
+    private static int Margin(int value) => value is >= 0 and <= 30 ? value : 0;
+
+    public static (int x, int y) Cursor()
+    {
+        GetCursorPos(out var p);
+        return (p.X, p.Y);
+    }
+
+    public static void Close(IntPtr h) => PostMessage(h, 0x112, 0xF060, IntPtr.Zero); // come la X della finestra
+
+    /// <summary>Windows concede il primo piano solo a chi ha ricevuto l'ultimo input: se ne invia uno vuoto.</summary>
+    public static void Focus(IntPtr h)
+    {
+        SendInput(1, new byte[40], 40); // INPUT di tipo mouse, senza movimento
+        SetForegroundWindow(h);
+    }
+
+    /// <summary>Colore del bordo sottile di Windows 11; null per quello normale.</summary>
+    public static void SetBorder(IntPtr h, System.Windows.Media.Color? color)
+    {
+        uint value = color is { } c ? (uint)(c.B << 16 | c.G << 8 | c.R) : 0xFFFFFFFF;
+        DwmSetWindowAttribute(h, DWMWA_BORDER_COLOR, ref value, 4);
+    }
+}

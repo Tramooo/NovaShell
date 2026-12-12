@@ -1,0 +1,69 @@
+using System.Runtime.InteropServices;
+using System.Windows;
+using System.Windows.Interop;
+
+namespace NovaShell.Services;
+
+/// <summary>Posizione in pixel fisici e stili delle finestre decorative (sfondo, angoli).</summary>
+public static class WindowTools
+{
+    [StructLayout(LayoutKind.Sequential)]
+    public struct PixelRect
+    {
+        public int Left, Top, Right, Bottom;
+        public readonly int Width => Right - Left;
+        public readonly int Height => Bottom - Top;
+    }
+
+    public static readonly IntPtr Topmost = new(-1);
+    public static readonly IntPtr Bottom = new(1);
+
+    private const int GWL_EXSTYLE = -20;
+    private const int WS_EX_TRANSPARENT = 0x20, WS_EX_TOOLWINDOW = 0x80, WS_EX_NOACTIVATE = 0x08000000;
+    private const uint SWP_NOACTIVATE = 0x10;
+
+    [DllImport("user32.dll")]
+    private static extern int GetWindowLong(IntPtr hWnd, int index);
+
+    [DllImport("user32.dll")]
+    private static extern int SetWindowLong(IntPtr hWnd, int index, int value);
+
+    [DllImport("user32.dll")]
+    private static extern bool SetWindowPos(IntPtr hWnd, IntPtr after, int x, int y, int cx, int cy, uint flags);
+
+    [DllImport("user32.dll")]
+    private static extern bool GetWindowRect(IntPtr hWnd, out PixelRect rect);
+
+    [DllImport("user32.dll")]
+    public static extern IntPtr GetForegroundWindow();
+
+    [DllImport("user32.dll")]
+    public static extern bool SetForegroundWindow(IntPtr hWnd);
+
+    public static IntPtr HandleOf(Window window) => new WindowInteropHelper(window).EnsureHandle();
+
+    public static PixelRect RectOf(Window window)
+    {
+        GetWindowRect(HandleOf(window), out var rect);
+        return rect;
+    }
+
+    /// <summary>Niente attivazione né Alt+Tab; con clickThrough i clic passano alla finestra sotto.</summary>
+    public static void MakeDecorative(Window window, bool clickThrough)
+    {
+        IntPtr handle = HandleOf(window);
+        int style = GetWindowLong(handle, GWL_EXSTYLE) | WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE;
+        if (clickThrough) style |= WS_EX_TRANSPARENT;
+        SetWindowLong(handle, GWL_EXSTYLE, style);
+    }
+
+    /// <summary>La finestra può ricevere il focus, ma non compare in Alt+Tab.</summary>
+    public static void HideFromAltTab(Window window)
+    {
+        IntPtr handle = HandleOf(window);
+        SetWindowLong(handle, GWL_EXSTYLE, GetWindowLong(handle, GWL_EXSTYLE) | WS_EX_TOOLWINDOW);
+    }
+
+    public static void Place(Window window, IntPtr after, int x, int y, int width, int height) =>
+        SetWindowPos(HandleOf(window), after, x, y, width, height, SWP_NOACTIVATE);
+}
