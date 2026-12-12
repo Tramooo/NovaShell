@@ -26,6 +26,7 @@ public sealed class Config
     public bool Tiling { get; set; } = true;
     public double Gap { get; set; } = 10;
     public bool ActiveBorder { get; set; } = true;
+    public bool AnimateWindows { get; set; } = true;
 
     // Pannelli
     public bool HoverTop { get; set; } = true;

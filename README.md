@@ -37,7 +37,7 @@ Exiting (`Ctrl+Alt+Shift+Q`) puts everything back. It never goes online: see [PR
 - **Panels** that slide out of the frame: dashboard (calendar, media, CPU, RAM, disk), quick controls and notifications,
   volume and brightness, session.
 - **Launcher** for classic and Store apps.
-- **Tiling** like Hyprland, with 9 workspaces. Primary screen only.
+- **Tiling** like Hyprland, with 9 workspaces and windows that slide into place. Primary screen only.
 - **Colours from the wallpaper**, for NovaShell and, if you want, for Windows too.
 - **Settings** for colours, frame, animations, tiling, panels and shortcuts. Changes apply at once.
 - **English and Italian**: it follows the language of Windows, or you choose in Settings → System.

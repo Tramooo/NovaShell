@@ -16,6 +16,8 @@ public sealed class ManagedWindow(IntPtr handle)
     public long ChangedAt;
     /// <summary>Bordo invisibile intorno alla finestra: si può misurare solo mentre è in vista.</summary>
     public WindowTools.PixelRect Margins;
+    /// <summary>Ultimo posto assegnato. Se non ci è arrivata, di solito è perché ha una dimensione minima.</summary>
+    public WindowTools.PixelRect? Target;
 }
 
 /// <summary>
@@ -34,6 +36,7 @@ public sealed class WindowManager : IDisposable
     private readonly List<IntPtr> _hooks = new();
     private readonly WinEventProc _eventProc; // tiene vivo il delegato finché Windows lo usa
     private readonly DispatcherTimer _scanTimer, _watchTimer;
+    private readonly WindowAnimator _animator = new();
     private WindowTools.PixelRect _area;
     private WindowTools.PixelRect _inner;
     private double _scale = 1;
@@ -115,6 +118,7 @@ public sealed class WindowManager : IDisposable
                 break;
             case EVENT_MOVESIZESTART:
                 _dragging = true;
+                _animator.Cancel(h);
                 _dragStart = VisibleRect(h);
                 return;
             case EVENT_MOVESIZEEND:
@@ -138,6 +142,7 @@ public sealed class WindowManager : IDisposable
         var tree = _trees[window.Workspace];
         if (tree.Find(window) is not { } tile) return;
 
+        window.Target = null; // deve tornare al suo posto anche se non è cambiato
         var rect = VisibleRect(h);
         if (Math.Abs(rect.Width - _dragStart.Width) <= 4 && Math.Abs(rect.Height - _dragStart.Height) <= 4)
         {
@@ -178,6 +183,8 @@ public sealed class WindowManager : IDisposable
                     changed = true;
                     continue;
                 }
+                // Appena tornate in vista alcune (il Terminale) risultano ridotte a icona per un attimo: non si rifà la disposizione
+                if (minimized && !settled) continue;
                 bool maximized = IsZoomed(h);
                 if (minimized == window.IsMinimized && maximized == window.IsMaximized) continue;
                 (window.IsMinimized, window.IsMaximized) = (minimized, maximized);
@@ -240,6 +247,7 @@ public sealed class WindowManager : IDisposable
     private void Forget(ManagedWindow window)
     {
         _windows.Remove(window.Handle);
+        _animator.Cancel(window.Handle);
         _trees[window.Workspace].Remove(window);
         for (int i = 0; i < WorkspaceCount; i++)
             if (_lastFocused[i] == window) _lastFocused[i] = null;
@@ -254,8 +262,17 @@ public sealed class WindowManager : IDisposable
         foreach (var tile in tree.VisibleLeaves)
         {
             IntPtr h = tile.Window!.Handle;
-            if (!IsZoomed(h) && !IsFullScreen(h)) MoveVisibleRect(h, tile.Bounds, ref tile.Window.Margins);
+            if (!IsZoomed(h) && !IsFullScreen(h)) Place(tile.Window, tile.Bounds);
         }
+    }
+
+    private void Place(ManagedWindow window, WindowTools.PixelRect bounds)
+    {
+        var rect = RectFor(window.Handle, bounds, ref window.Margins, measure: !_animator.IsMoving(window.Handle));
+        // Stesso posto di prima: la finestra l'ha rifiutato o si è spostata da sola, quindi niente animazione a ogni tentativo
+        bool again = window.Target is { } last && last.Equals(bounds) && !_animator.IsMoving(window.Handle);
+        window.Target = bounds;
+        _animator.MoveTo(window.Handle, rect, slide: !again);
     }
 
     private void UpdateBorder()
@@ -321,7 +338,8 @@ public sealed class WindowManager : IDisposable
             tree.Remove(window);
             int w = _area.Width * 6 / 10, h = _area.Height * 7 / 10;
             int x = _area.Left + (_area.Width - w) / 2, y = _area.Top + (_area.Height - h) / 2;
-            MoveVisibleRect(window.Handle, new WindowTools.PixelRect { Left = x, Top = y, Right = x + w, Bottom = y + h }, ref window.Margins);
+            window.Target = null;
+            Place(window, new WindowTools.PixelRect { Left = x, Top = y, Right = x + w, Bottom = y + h });
         }
         Arrange();
     }
@@ -422,6 +440,7 @@ public sealed class WindowManager : IDisposable
     {
         _scanTimer.Stop();
         _watchTimer.Stop();
+        _animator.Dispose();
         Theme.Changed -= UpdateBorder;
         foreach (IntPtr hook in _hooks) UnhookWinEvent(hook);
         _hooks.Clear();

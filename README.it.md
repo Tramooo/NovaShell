@@ -52,7 +52,8 @@ Uscendo (`Ctrl+Alt+Shift+Q`) rimette tutto com'era. Non si collega a internet: v
   Sono salvate in `%LOCALAPPDATA%\NovaShell\impostazioni.json`.
 - **Notifiche**: avviso in alto a destra ed elenco nel pannello. Per non vedere anche gli avvisi di Windows,
   attiva lì *Non disturbare*.
-- **Tiling** come Hyprland: ogni nuova finestra divide in due quella attiva. Vale per lo schermo principale.
+- **Tiling** come Hyprland: ogni nuova finestra divide in due quella attiva, e le altre
+  scivolano al loro posto. Vale per lo schermo principale.
 - **9 workspace**, con indicatore nella barra (clic o rotellina per cambiare).
 - **Colori di Windows** presi dallo sfondo: modalità scura e colore principale. Uscendo tornano i tuoi.
 - **Launcher** dal basso (tasto `Win` oppure `Alt+Spazio`): cerca tra tutte le app installate, sia classiche sia dello Store.
@@ -178,6 +179,7 @@ Le modalità 2 e 3 valgono solo per il tuo utente, dopo esserti disconnesso e ri
 | `Services/WindowsColors.cs` | Porta i colori nelle app di Windows e li ripristina |
 | `Services/TaskbarGuard.cs` | Ricorda e ripristina la taskbar di Windows |
 | `Tiling/WindowManager.cs` | Finestre, workspace e comandi |
+| `Tiling/WindowAnimator.cs` | Movimento animato delle finestre |
 | `Tiling/TileTree.cs` | Come si divide lo spazio |
 | `Controls/WorkspaceStrip.cs` | Indicatore dei workspace |
 | `Services/Wallpaper.cs` | Legge e cambia lo sfondo di Windows |
@@ -199,7 +201,7 @@ Le modalità 2 e 3 valgono solo per il tuo utente, dopo esserti disconnesso e ri
 
 - Batteria nel pannello rapido.
 - Notifiche in modalità senza explorer: da verificare.
-- Tiling su più schermi e finestre che scivolano al loro posto.
+- Tiling su più schermi.
 
 ## Code signing policy
 

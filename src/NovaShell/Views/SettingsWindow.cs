@@ -143,7 +143,7 @@ public sealed class SettingsWindow : Window
         Action(Lang.T("Sfondo", "Wallpaper"), Lang.T("Cambia l'immagine del desktop", "Change the desktop picture"), Lang.T("Scegli…", "Choose…"), App.Instance.ChooseWallpaper);
 
         Section(Lang.T("Animazioni", "Animations"));
-        Slider(Lang.T("Durata", "Duration"), Lang.T("A zero i pannelli si aprono all'istante", "At zero, panels open instantly"), 0, 2, 0.1, c.AnimationScale, v => v.ToString("P0", Lang.Culture),
+        Slider(Lang.T("Durata", "Duration"), Lang.T("Per pannelli e finestre. A zero è tutto immediato", "For panels and windows. At zero, everything is instant"), 0, 2, 0.1, c.AnimationScale, v => v.ToString("P0", Lang.Culture),
             v => Config.Set(x => x.AnimationScale = v));
     }
 
@@ -154,6 +154,8 @@ public sealed class SettingsWindow : Window
         Switch(Lang.T("Disponi le finestre a riquadri", "Tile windows"), null, c.Tiling, v => Config.Set(x => x.Tiling = v));
         Slider(Lang.T("Spazio tra le finestre", "Space between windows"), null, 0, 32, 1, c.Gap, v => $"{v:0} px", v => Config.Set(x => x.Gap = v));
         Switch(Lang.T("Bordo colorato", "Coloured border"), Lang.T("Evidenzia la finestra attiva", "Highlights the active window"), c.ActiveBorder, v => Config.Set(x => x.ActiveBorder = v));
+        Switch(Lang.T("Movimento animato", "Animated movement"), Lang.T("Le finestre scivolano al loro posto. La durata è in Aspetto", "Windows slide into place. The duration is in Appearance"),
+            c.AnimateWindows, v => Config.Set(x => x.AnimateWindows = v));
     }
 
     private void BuildPanels()

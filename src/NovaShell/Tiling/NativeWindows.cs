@@ -122,11 +122,13 @@ internal static class NativeWindows
     public static PixelRect VisibleRect(IntPtr h) =>
         DwmGetWindowAttribute(h, DWMWA_EXTENDED_FRAME_BOUNDS, out PixelRect rect, 16) == 0 ? rect : default;
 
-    public static void MoveVisibleRect(IntPtr h, PixelRect target, ref PixelRect margins)
+    /// <summary>Rettangolo da dare a Windows perché la parte visibile occupi quello richiesto.</summary>
+    /// <param name="measure">Falso mentre la finestra si muove: le due misure non sarebbero dello stesso istante.</param>
+    public static PixelRect RectFor(IntPtr h, PixelRect target, ref PixelRect margins, bool measure)
     {
-        GetWindowRect(h, out var full);
-        if (IsWindowVisible(h) && !IsIconic(h) && !IsCloaked(h))
+        if (measure && IsWindowVisible(h) && !IsIconic(h) && !IsCloaked(h))
         {
+            var full = FullRect(h);
             var seen = VisibleRect(h);
             margins = new PixelRect
             {
@@ -134,14 +136,17 @@ internal static class NativeWindows
                 Right = Margin(full.Right - seen.Right), Bottom = Margin(full.Bottom - seen.Bottom),
             };
         }
-        var wanted = new PixelRect
+        return new PixelRect
         {
             Left = target.Left - margins.Left, Top = target.Top - margins.Top,
             Right = target.Right + margins.Right, Bottom = target.Bottom + margins.Bottom,
         };
-        if (wanted.Equals(full)) return;
-        SetWindowPos(h, IntPtr.Zero, wanted.Left, wanted.Top, wanted.Width, wanted.Height, SWP_NOZORDER | SWP_NOACTIVATE | SWP_ASYNC);
     }
+
+    public static PixelRect FullRect(IntPtr h) => GetWindowRect(h, out var rect) ? rect : default;
+
+    public static void SetRect(IntPtr h, PixelRect r) =>
+        SetWindowPos(h, IntPtr.Zero, r.Left, r.Top, r.Width, r.Height, SWP_NOZORDER | SWP_NOACTIVATE | SWP_ASYNC);
 
     private static int Margin(int value) => value is >= 0 and <= 30 ? value : 0;
 
