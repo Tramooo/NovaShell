@@ -122,8 +122,8 @@ public static class AppCatalog
             if (TryLaunch(app)) return;
             Application.Current?.Dispatcher.BeginInvoke(() => MessageBox.Show(
                 App.IsShellMode
-                    ? $"{app.Name} non si è aperta. Alcune app di Windows funzionano solo con explorer attivo."
-                    : $"{app.Name} non si è aperta. I dettagli sono nel log di NovaShell.",
+                    ? Lang.T($"{app.Name} non si è aperta. Alcune app di Windows funzionano solo con explorer attivo.", $"{app.Name} did not open. Some Windows apps only work while explorer is running.")
+                    : Lang.T($"{app.Name} non si è aperta. I dettagli sono nel log di NovaShell.", $"{app.Name} did not open. See the NovaShell log for details."),
                 "NovaShell", MessageBoxButton.OK, MessageBoxImage.Information));
         })
         { IsBackground = true, Name = "Avvio app" };

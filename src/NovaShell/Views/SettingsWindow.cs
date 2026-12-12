@@ -18,25 +18,25 @@ public sealed class SettingsWindow : Window
     private readonly StackPanel _page = new() { Margin = new Thickness(24, 4, 18, 18) };
     private readonly ScrollViewer _scroll;
     private readonly (string icon, string title, Action build)[] _pages;
-    private const string ResetText = "Ripristina i valori iniziali";
+    private static string ResetText => Lang.T("Ripristina i valori iniziali", "Restore defaults");
     private readonly TextBlock _resetLabel = Ui.Text(ResetText, 12, "SubtleTextBrush");
     private int _selected;
 
     /// <param name="captureShortcut">Intercetta la prossima combinazione con Win; falso se il tasto Win non è gestito da qui.</param>
-    public SettingsWindow(Func<Action<Shortcut?>, bool> captureShortcut, Action cancelCapture)
+    public SettingsWindow(Func<Action<Shortcut?>, bool> captureShortcut, Action cancelCapture, int page = 0)
     {
         _captureShortcut = captureShortcut;
         _cancelCapture = cancelCapture;
         _pages =
         [
-            ("", "Aspetto", BuildAppearance),
-            ("", "Finestre", BuildWindows),
-            ("", "Pannelli", BuildPanels),
-            ("", "Scorciatoie", BuildShortcuts),
-            ("\uE770", "Sistema", BuildSystem),
+            ("", Lang.T("Aspetto", "Appearance"), BuildAppearance),
+            ("", Lang.T("Finestre", "Windows"), BuildWindows),
+            ("", Lang.T("Pannelli", "Panels"), BuildPanels),
+            ("", Lang.T("Scorciatoie", "Shortcuts"), BuildShortcuts),
+            ("\uE770", Lang.T("Sistema", "System"), BuildSystem),
         ];
 
-        Title = "Impostazioni di NovaShell";
+        Title = Lang.T("Impostazioni di NovaShell", "NovaShell settings");
         Width = 780;
         Height = 560;
         WindowStyle = WindowStyle.None;
@@ -56,7 +56,7 @@ public sealed class SettingsWindow : Window
         DockPanel.SetDock(close, Dock.Right);
         var header = new DockPanel { Margin = new Thickness(22, 12, 12, 8), Background = Brushes.Transparent };
         header.Children.Add(close);
-        header.Children.Add(Ui.Text("Impostazioni", 17, bold: true));
+        header.Children.Add(Ui.Text(Lang.T("Impostazioni", "Settings"), 17, bold: true));
         header.MouseLeftButtonDown += (_, e) =>
         {
             if (e.ButtonState == MouseButtonState.Pressed) DragMove();
@@ -87,7 +87,7 @@ public sealed class SettingsWindow : Window
         };
         Deactivated += (_, _) => StopCapture();
         Closed += (_, _) => StopCapture();
-        Select(0);
+        Select(page);
     }
 
     private void Select(int index)
@@ -124,26 +124,26 @@ public sealed class SettingsWindow : Window
     private void BuildAppearance()
     {
         var c = Config.Current;
-        Section("Colori");
-        Switch("Colori dallo sfondo", "Altrimenti scegli tu la tinta", c.AutoColor, v =>
+        Section(Lang.T("Colori", "Colours"));
+        Switch(Lang.T("Colori dallo sfondo", "Colours from the wallpaper"), Lang.T("Altrimenti scegli tu la tinta", "Otherwise you pick the hue"), c.AutoColor, v =>
         {
             Config.Set(x => x.AutoColor = v);
             Rebuild();
         });
         if (!c.AutoColor) HueSlider(c.Hue);
-        Switch("Colora anche Windows", "Modalità scura e colore principale per Esplora file, Impostazioni e altre app",
+        Switch(Lang.T("Colora anche Windows", "Colour Windows too"), Lang.T("Modalità scura e colore principale per Esplora file, Impostazioni e altre app", "Dark mode and accent colour for File Explorer, Settings and other apps"),
             c.SyncWindows, v => Config.Set(x => x.SyncWindows = v));
 
-        Section("Cornice");
-        Slider("Spessore", null, 4, 24, 1, c.FrameThickness, v => $"{v:0} px", v => Config.Set(x => x.FrameThickness = v), onRelease: true);
-        Slider("Angoli", null, 8, 32, 1, c.CornerRadius, v => $"{v:0} px", v => Config.Set(x => x.CornerRadius = v), onRelease: true);
+        Section(Lang.T("Cornice", "Frame"));
+        Slider(Lang.T("Spessore", "Thickness"), null, 4, 24, 1, c.FrameThickness, v => $"{v:0} px", v => Config.Set(x => x.FrameThickness = v), onRelease: true);
+        Slider(Lang.T("Angoli", "Corners"), null, 8, 32, 1, c.CornerRadius, v => $"{v:0} px", v => Config.Set(x => x.CornerRadius = v), onRelease: true);
 
         Section("Desktop");
-        Switch("Nascondi le icone", "Solo finché NovaShell è aperta", c.HideDesktopIcons, v => Config.Set(x => x.HideDesktopIcons = v));
-        Action("Sfondo", "Cambia l'immagine del desktop", "Scegli…", App.Instance.ChooseWallpaper);
+        Switch(Lang.T("Nascondi le icone", "Hide icons"), Lang.T("Solo finché NovaShell è aperta", "Only while NovaShell is open"), c.HideDesktopIcons, v => Config.Set(x => x.HideDesktopIcons = v));
+        Action(Lang.T("Sfondo", "Wallpaper"), Lang.T("Cambia l'immagine del desktop", "Change the desktop picture"), Lang.T("Scegli…", "Choose…"), App.Instance.ChooseWallpaper);
 
-        Section("Animazioni");
-        Slider("Durata", "A zero i pannelli si aprono all'istante", 0, 2, 0.1, c.AnimationScale, v => $"{v:P0}",
+        Section(Lang.T("Animazioni", "Animations"));
+        Slider(Lang.T("Durata", "Duration"), Lang.T("A zero i pannelli si aprono all'istante", "At zero, panels open instantly"), 0, 2, 0.1, c.AnimationScale, v => v.ToString("P0", Lang.Culture),
             v => Config.Set(x => x.AnimationScale = v));
     }
 
@@ -151,58 +151,82 @@ public sealed class SettingsWindow : Window
     {
         var c = Config.Current;
         Section("Tiling");
-        Switch("Disponi le finestre a riquadri", null, c.Tiling, v => Config.Set(x => x.Tiling = v));
-        Slider("Spazio tra le finestre", null, 0, 32, 1, c.Gap, v => $"{v:0} px", v => Config.Set(x => x.Gap = v));
-        Switch("Bordo colorato", "Evidenzia la finestra attiva", c.ActiveBorder, v => Config.Set(x => x.ActiveBorder = v));
+        Switch(Lang.T("Disponi le finestre a riquadri", "Tile windows"), null, c.Tiling, v => Config.Set(x => x.Tiling = v));
+        Slider(Lang.T("Spazio tra le finestre", "Space between windows"), null, 0, 32, 1, c.Gap, v => $"{v:0} px", v => Config.Set(x => x.Gap = v));
+        Switch(Lang.T("Bordo colorato", "Coloured border"), Lang.T("Evidenzia la finestra attiva", "Highlights the active window"), c.ActiveBorder, v => Config.Set(x => x.ActiveBorder = v));
     }
 
     private void BuildPanels()
     {
         var c = Config.Current;
-        Section("Apertura con il mouse");
-        Switch("Dashboard dal bordo in alto", null, c.HoverTop, v => Config.Set(x => x.HoverTop = v));
-        Switch("Volume dal bordo destro", null, c.HoverRight, v => Config.Set(x => x.HoverRight = v));
+        Section(Lang.T("Apertura con il mouse", "Opening with the mouse"));
+        Switch(Lang.T("Dashboard dal bordo in alto", "Dashboard from the top edge"), null, c.HoverTop, v => Config.Set(x => x.HoverTop = v));
+        Switch(Lang.T("Volume dal bordo destro", "Volume from the right edge"), null, c.HoverRight, v => Config.Set(x => x.HoverRight = v));
 
-        Section("Notifiche");
-        Switch("Leggi le notifiche di Windows", "Restano sul tuo PC", c.Notifications, v => Config.Set(x => x.Notifications = v));
-        Switch("Avvisi di NovaShell", "Compaiono in alto a destra, nello stile della shell", c.Banners, v => Config.Set(x => x.Banners = v));
-        Action("Avvisi di Windows", "Per non vederli doppi, attiva «Non disturbare» in Windows: le notifiche continuano ad arrivare qui",
-            "Apri", () => Process.Start(new ProcessStartInfo("ms-settings:notifications") { UseShellExecute = true }));
+        Section(Lang.T("Notifiche", "Notifications"));
+        Switch(Lang.T("Leggi le notifiche di Windows", "Read Windows notifications"), Lang.T("Restano sul tuo PC", "They stay on your PC"), c.Notifications, v => Config.Set(x => x.Notifications = v));
+        Switch(Lang.T("Avvisi di NovaShell", "NovaShell banners"), Lang.T("Compaiono in alto a destra, nello stile della shell", "Shown at the top right, in the style of the shell"), c.Banners, v => Config.Set(x => x.Banners = v));
+        Action(Lang.T("Avvisi di Windows", "Windows banners"), Lang.T("Per non vederli doppi, attiva «Non disturbare» in Windows: le notifiche continuano ad arrivare qui", "To avoid seeing them twice, turn on «Do not disturb» in Windows: notifications still arrive here"),
+            Lang.T("Apri", "Open"), () => Process.Start(new ProcessStartInfo("ms-settings:notifications") { UseShellExecute = true }));
     }
 
     private void BuildShortcuts()
     {
-        Section("Scorciatoie");
+        Section(Lang.T("Scorciatoie", "Shortcuts"));
         foreach (var action in ShellAction.All) ShortcutRow(action);
 
-        Section("Fisse");
+        Section(Lang.T("Fisse", "Fixed"));
         Fixed("Launcher", "Win");
-        Fixed("Passa alla finestra accanto", "Win + frecce");
-        Fixed("Scambia con la finestra accanto", "Win + Shift + frecce");
-        Fixed("Ridimensiona", "Win + Ctrl + frecce");
-        Fixed("Cambia workspace", "Win + 1…9");
-        Fixed("Porta la finestra in un workspace", "Win + Shift + 1…9");
-        Fixed("Chiudi NovaShell", "Ctrl + Alt + Shift + Q");
+        Fixed(Lang.T("Passa alla finestra accanto", "Move to the next window"), Lang.T("Win + frecce", "Win + arrows"));
+        Fixed(Lang.T("Scambia con la finestra accanto", "Swap with the next window"), Lang.T("Win + Shift + frecce", "Win + Shift + arrows"));
+        Fixed(Lang.T("Ridimensiona", "Resize"), Lang.T("Win + Ctrl + frecce", "Win + Ctrl + arrows"));
+        Fixed(Lang.T("Cambia workspace", "Switch workspace"), "Win + 1…9");
+        Fixed(Lang.T("Porta la finestra in un workspace", "Move the window to a workspace"), "Win + Shift + 1…9");
+        Fixed(Lang.T("Chiudi NovaShell", "Close NovaShell"), "Ctrl + Alt + Shift + Q");
     }
 
     private void BuildSystem()
     {
-        Section("Avvio");
-        if (App.IsShellMode) Fixed("Avvia con Windows", "Sempre, al posto di explorer");
-        else Switch("Avvia con Windows", null, Autostart.IsOn, Autostart.Set);
+        Section("Lingua · Language");
+        Row(Lang.T("Lingua dell'interfaccia", "Interface language"), null, LanguageButtons());
+
+        Section(Lang.T("Avvio", "Startup"));
+        if (App.IsShellMode) Fixed(Lang.T("Avvia con Windows", "Start with Windows"), Lang.T("Sempre, al posto di explorer", "Always, in place of explorer"));
+        else Switch(Lang.T("Avvia con Windows", "Start with Windows"), null, Autostart.IsOn, Autostart.Set);
 
         Section("NovaShell");
-        Fixed("Versione", typeof(App).Assembly.GetName().Version!.ToString(3));
-        Action("Log degli errori", "Utile per segnalare un problema", "Apri cartella",
+        Fixed(Lang.T("Versione", "Version"), typeof(App).Assembly.GetName().Version!.ToString(3));
+        Action(Lang.T("Log degli errori", "Error log"), Lang.T("Utile per segnalare un problema", "Useful for reporting a problem"), Lang.T("Apri cartella", "Open folder"),
             () => Process.Start(new ProcessStartInfo(App.DataFolder) { UseShellExecute = true }));
         bool sure = false;
-        Action("Disinstalla", "Toglie l'avvio automatico e le impostazioni, rimette Windows com'era e chiude NovaShell. "
-                              + "Poi cancella la cartella del programma, che si apre da sola", "Disinstalla", label =>
+        Action(Lang.T("Disinstalla", "Uninstall"), Lang.T(
+            "Toglie l'avvio automatico e le impostazioni, rimette Windows com'era e chiude NovaShell. Poi cancella la cartella del programma, che si apre da sola",
+            "Removes automatic start and settings, puts Windows back as it was and closes NovaShell. Then delete the program folder, which opens by itself"), Lang.T("Disinstalla", "Uninstall"), label =>
         {
             if (sure) App.Instance.Uninstall();
             sure = true;
-            label.Text = "Premi ancora";
+            label.Text = Lang.T("Premi ancora", "Press again");
         });
+    }
+
+    private StackPanel LanguageButtons()
+    {
+        var buttons = new StackPanel { Orientation = Orientation.Horizontal };
+        foreach (var (code, name) in new[] { ("", Lang.T("Come Windows", "Same as Windows")), ("it", "Italiano"), ("en", "English") })
+        {
+            bool current = Config.Current.Language == code;
+            var button = Ui.Button(Ui.Text(name, 12, current ? "OnAccentBrush" : "TextBrush"), () =>
+            {
+                if (current) return;
+                Config.Set(c => c.Language = code);
+                App.Instance.ReopenSettings(_selected); // i testi si scelgono quando la finestra nasce
+            });
+            button.Padding = new Thickness(14, 8, 14, 8);
+            button.Margin = new Thickness(6, 0, 0, 0);
+            button.SetResourceReference(BackgroundProperty, current ? "AccentBrush" : "ContainerHighBrush");
+            buttons.Children.Add(button);
+        }
+        return buttons;
     }
 
     private void ConfirmReset()
@@ -210,7 +234,7 @@ public sealed class SettingsWindow : Window
         // Primo clic: chiede conferma. Spostando il mouse si annulla
         if (_resetLabel.Text == ResetText)
         {
-            _resetLabel.Text = "Premi ancora per confermare";
+            _resetLabel.Text = Lang.T("Premi ancora per confermare", "Press again to confirm");
             return;
         }
         _resetLabel.Text = ResetText;
@@ -284,7 +308,7 @@ public sealed class SettingsWindow : Window
             Style = (Style)FindResource("SlimSlider"), Background = rainbow, Tag = "hue",
         };
         slider.ValueChanged += (_, e) => Config.Set(x => x.Hue = e.NewValue);
-        Row("Tinta", null, slider);
+        Row(Lang.T("Tinta", "Hue"), null, slider);
     }
 
     private void Action(string title, string? detail, string button, Action click) => Action(title, detail, button, _ => click());
@@ -311,7 +335,7 @@ public sealed class SettingsWindow : Window
 
     private void ShortcutRow(ShellAction action)
     {
-        var label = Ui.Text(action.Shortcut?.Label ?? "Nessuna", 12, action.Shortcut == null ? "SubtleTextBrush" : "TextBrush");
+        var label = Ui.Text(action.Shortcut?.Label ?? Lang.T("Nessuna", "None"), 12, action.Shortcut == null ? "SubtleTextBrush" : "TextBrush");
         Button change = null!;
         change = Ui.Button(label, () =>
         {
@@ -331,7 +355,7 @@ public sealed class SettingsWindow : Window
         });
         remove.Padding = new Thickness(8);
         remove.Margin = new Thickness(4, 0, 0, 0);
-        remove.ToolTip = "Togli la scorciatoia";
+        remove.ToolTip = Lang.T("Togli la scorciatoia", "Remove the shortcut");
         remove.Visibility = action.Shortcut == null ? Visibility.Hidden : Visibility.Visible;
         Row(action.Title, null, new StackPanel { Orientation = Orientation.Horizontal, Children = { change, remove } });
     }
@@ -346,14 +370,14 @@ public sealed class SettingsWindow : Window
             {
                 if (ShellAction.IsReserved(s))
                 {
-                    label.Text = $"{s.Label} è occupata";
+                    label.Text = Lang.T($"{s.Label} è occupata", $"{s.Label} is taken");
                     return;
                 }
                 action.Assign(s);
             }
             Rebuild();
         });
-        label.Text = _capturing ? "Premi Win + …" : "Non disponibile";
+        label.Text = _capturing ? Lang.T("Premi Win + …", "Press Win + …") : Lang.T("Non disponibile", "Not available");
         label.SetResourceReference(TextBlock.ForegroundProperty, "AccentBrush");
     }
 

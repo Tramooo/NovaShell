@@ -94,8 +94,8 @@ public sealed class WallpaperService : IDisposable
     {
         var dialog = new OpenFileDialog
         {
-            Title = "Scegli lo sfondo",
-            Filter = "Immagini|*.jpg;*.jpeg;*.png;*.bmp;*.gif;*.tif;*.tiff",
+            Title = Lang.T("Scegli lo sfondo", "Choose a wallpaper"),
+            Filter = Lang.T("Immagini", "Images") + "|*.jpg;*.jpeg;*.png;*.bmp;*.gif;*.tif;*.tiff",
             InitialDirectory = Environment.GetFolderPath(Environment.SpecialFolder.MyPictures),
         };
         if (dialog.ShowDialog() != true) return;

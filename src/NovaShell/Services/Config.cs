@@ -10,6 +10,9 @@ public sealed class Config
     /// <summary>L'utente ha letto cosa cambia e ha accettato.</summary>
     public bool Welcomed { get; set; }
 
+    /// <summary>"it", "en" o vuoto per seguire Windows.</summary>
+    public string Language { get; set; } = "";
+
     // Aspetto
     public bool AutoColor { get; set; } = true;
     public double Hue { get; set; } = 290;
@@ -49,12 +52,12 @@ public sealed class Config
         Notify();
     }
 
-    /// <summary>Torna ai valori iniziali, tranne i consensi dati al primo avvio.</summary>
+    /// <summary>Torna ai valori iniziali, tranne la lingua e i consensi dati al primo avvio.</summary>
     public static void Reset()
     {
         Current = new Config
         {
-            Welcomed = Current.Welcomed, SyncWindows = Current.SyncWindows, Notifications = Current.Notifications,
+            Welcomed = Current.Welcomed, Language = Current.Language, SyncWindows = Current.SyncWindows, Notifications = Current.Notifications,
         };
         Notify();
     }

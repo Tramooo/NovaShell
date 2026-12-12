@@ -179,7 +179,7 @@ public partial class App : Application
     private static (string colors, string frame, bool icons) Snapshot()
     {
         var c = Config.Current;
-        return ($"{c.AutoColor} {c.Hue} {c.SyncWindows}", $"{c.FrameThickness} {c.CornerRadius}", c.HideDesktopIcons);
+        return ($"{c.AutoColor} {c.Hue} {c.SyncWindows}", $"{c.FrameThickness} {c.CornerRadius} {c.Language}", c.HideDesktopIcons);
     }
 
     private void ApplySettings()
@@ -197,6 +197,8 @@ public partial class App : Application
             _drawers?.Close();
             _frame?.Close();
             if (_shellManager != null) BuildFrame();
+            if (_settings != null) NativeWindows.Focus(WindowTools.HandleOf(_settings)); // la cornice nuova le toglie il focus
+            if (IsShellMode && _wallpaper != null) ShowWallpaper(); // ha un menu, da rifare se cambia la lingua
         });
         if (now.icons != _applied.icons) DesktopIcons.Show(!now.icons);
         _applied = now;
@@ -223,11 +225,20 @@ public partial class App : Application
         timer.Start();
     }
 
-    public void ShowSettings()
+    /// <summary>Ricrea la finestra, per esempio in un'altra lingua.</summary>
+    public void ReopenSettings(int page)
+    {
+        _settings?.Close();
+        ShowSettings(page);
+    }
+
+    public void ShowSettings() => ShowSettings(0);
+
+    private void ShowSettings(int page)
     {
         if (_settings == null)
         {
-            _settings = new SettingsWindow(done => _winKey?.Capture(done) == true, () => _winKey?.CancelCapture());
+            _settings = new SettingsWindow(done => _winKey?.Capture(done) == true, () => _winKey?.CancelCapture(), page);
             _settings.Closed += (_, _) => _settings = null;
             _settings.Show();
         }

@@ -11,7 +11,7 @@ public partial class DashboardView : UserControl, IDrawerContent
 {
     public const double Length = 720, Depth = 320;
 
-    private static readonly CultureInfo Culture = CultureInfo.CurrentCulture;
+    private static CultureInfo Culture => Lang.Culture;
 
     private readonly MediaService _media = new();
     private readonly SystemStats _stats = new();
@@ -49,8 +49,8 @@ public partial class DashboardView : UserControl, IDrawerContent
             CpuRing.AnimateTo(cpu);
             CpuText.Text = cpu.ToString("P0", Culture);
         }
-        ShowShare(RamRing, RamText, RamCell, "Memoria", SystemStats.MemoryBytes());
-        if (first) ShowShare(DiskRing, DiskText, DiskCell, "Disco di sistema", SystemStats.DiskBytes());
+        ShowShare(RamRing, RamText, RamCell, Lang.T("Memoria", "Memory"), SystemStats.MemoryBytes());
+        if (first) ShowShare(DiskRing, DiskText, DiskCell, Lang.T("Disco di sistema", "System disk"), SystemStats.DiskBytes());
         _ = RefreshMedia();
     }
 
@@ -60,7 +60,7 @@ public partial class DashboardView : UserControl, IDrawerContent
         double share = size.used / size.total;
         ring.AnimateTo(share);
         text.Text = share.ToString("P0", Culture);
-        cell.ToolTip = $"{name}: {(size.used / gb).ToString("0.#", Culture)} di {(size.total / gb).ToString("0.#", Culture)} GB";
+        cell.ToolTip = $"{name}: {(size.used / gb).ToString("0.#", Culture)} {Lang.T("di", "of")} {(size.total / gb).ToString("0.#", Culture)} GB";
     }
 
     // ---------- Calendario ----------

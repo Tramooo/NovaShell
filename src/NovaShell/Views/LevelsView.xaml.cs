@@ -55,7 +55,7 @@ public partial class LevelsView : UserControl, IDrawerContent
     {
         var state = _audio.Read();
         VolumeSlider.IsEnabled = MuteButton.IsEnabled = state != null;
-        ToolTip = state == null ? "Nessuna uscita audio" : null;
+        ToolTip = state == null ? Lang.T("Nessuna uscita audio", "No audio output") : null;
         if (state is not var (level, muted))
         {
             VolumeSlider.Value = 0;
@@ -67,7 +67,7 @@ public partial class LevelsView : UserControl, IDrawerContent
         _muted = muted;
         if (!VolumeSlider.IsMouseCaptured) VolumeSlider.Value = level;
         VolumeSlider.Opacity = muted ? 0.45 : 1;
-        VolumeText.Text = level.ToString("P0", CultureInfo.CurrentCulture);
+        VolumeText.Text = level.ToString("P0", Lang.Culture);
         VolumeIcon.Text = muted ? "" : level switch
         {
             0 => "",
@@ -96,5 +96,5 @@ public partial class LevelsView : UserControl, IDrawerContent
         ShowBrightness(level);
     }
 
-    private void ShowBrightness(double level) => BrightnessText.Text = level.ToString("P0", CultureInfo.CurrentCulture);
+    private void ShowBrightness(double level) => BrightnessText.Text = level.ToString("P0", Lang.Culture);
 }

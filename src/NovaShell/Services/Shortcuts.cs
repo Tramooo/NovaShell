@@ -12,8 +12,8 @@ public readonly record struct Shortcut(ModifierKeys Modifiers, Key Key)
     public string Label => string.Join(" + ", Parts().Prepend("Win").Append(Key switch
     {
         >= Key.D0 and <= Key.D9 => ((int)(Key - Key.D0)).ToString(),
-        Key.Return => "Invio",
-        Key.Space => "Spazio",
+        Key.Return => Lang.T("Invio", "Enter"),
+        Key.Space => Lang.T("Spazio", "Space"),
         Key.Back => "Backspace",
         Key.OemComma => ",",
         Key.OemPeriod => ".",
@@ -49,19 +49,21 @@ public readonly record struct Shortcut(ModifierKeys Modifiers, Key Key)
 }
 
 /// <summary>Un'azione a cui si può assegnare una scorciatoia.</summary>
-public sealed record ShellAction(string Id, string Title, string DefaultShortcut)
+public sealed record ShellAction(string Id, string Italian, string English, string DefaultShortcut)
 {
+    public string Title => Lang.T(Italian, English);
+
     public static readonly ShellAction[] All =
     [
-        new("dashboard", "Apri la dashboard", "D0"),
-        new("quick", "Apri notifiche e controlli rapidi", "A"),
-        new("session", "Apri il pannello di sessione", ""),
-        new("settings", "Apri le impostazioni di NovaShell", "OemComma"),
-        new("terminal", "Apri il terminale", "Return"),
-        new("close", "Chiudi la finestra", "Q"),
-        new("maximize", "Ingrandisci o ripristina", "F"),
-        new("float", "Finestra libera o a riquadro", "T"),
-        new("tiling", "Sospendi o riattiva il tiling", "Shift+T"),
+        new("dashboard", "Apri la dashboard", "Open the dashboard", "D0"),
+        new("quick", "Apri notifiche e controlli rapidi", "Open notifications and quick controls", "A"),
+        new("session", "Apri il pannello di sessione", "Open the session panel", ""),
+        new("settings", "Apri le impostazioni di NovaShell", "Open NovaShell settings", "OemComma"),
+        new("terminal", "Apri il terminale", "Open the terminal", "Return"),
+        new("close", "Chiudi la finestra", "Close the window", "Q"),
+        new("maximize", "Ingrandisci o ripristina", "Maximize or restore", "F"),
+        new("float", "Finestra libera o a riquadro", "Float or tile the window", "T"),
+        new("tiling", "Sospendi o riattiva il tiling", "Pause or resume tiling", "Shift+T"),
     ];
 
     public Shortcut? Shortcut => Services.Shortcut.Parse(

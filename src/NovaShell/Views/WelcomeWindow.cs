@@ -16,7 +16,7 @@ public sealed class WelcomeWindow : Window
 
     public WelcomeWindow()
     {
-        Title = "Benvenuto in NovaShell";
+        Title = Lang.T("Benvenuto in NovaShell", "Welcome to NovaShell");
         Width = 620;
         SizeToContent = SizeToContent.Height;
         WindowStyle = WindowStyle.None;
@@ -29,26 +29,26 @@ public sealed class WelcomeWindow : Window
         SetResourceReference(ForegroundProperty, "TextBrush");
 
         var page = new StackPanel { Margin = new Thickness(30, 26, 30, 24) };
-        page.Children.Add(Ui.Text("Benvenuto in NovaShell", 22, bold: true));
-        page.Children.Add(Paragraph("NovaShell cambia l'aspetto di Windows finché è aperta. Quando la chiudi torna tutto com'era.", 4, 16));
+        page.Children.Add(Ui.Text(Lang.T("Benvenuto in NovaShell", "Welcome to NovaShell"), 22, bold: true));
+        page.Children.Add(Paragraph(Lang.T("NovaShell cambia l'aspetto di Windows finché è aperta. Quando la chiudi torna tutto com'era.", "NovaShell changes how Windows looks while it is open. When you close it, everything goes back as it was."), 4, 16));
 
-        page.Children.Add(Heading("Sempre"));
-        page.Children.Add(Fact("", "Nasconde la barra delle applicazioni e mette la sua a sinistra"));
-        page.Children.Add(Fact("", "Dispone le finestre a riquadri. Si può sospendere con Win + Shift + T"));
-        page.Children.Add(Fact("", "Usa il tasto Win per il launcher e per altre scorciatoie, che puoi cambiare"));
+        page.Children.Add(Heading(Lang.T("Sempre", "Always")));
+        page.Children.Add(Fact("", Lang.T("Nasconde la barra delle applicazioni e mette la sua a sinistra", "Hides the taskbar and puts its own bar on the left")));
+        page.Children.Add(Fact("", Lang.T("Dispone le finestre a riquadri. Si può sospendere con Win + Shift + T", "Tiles your windows. Pause it with Win + Shift + T")));
+        page.Children.Add(Fact("", Lang.T("Usa il tasto Win per il launcher e per altre scorciatoie, che puoi cambiare", "Uses the Win key for the launcher and other shortcuts, which you can change")));
 
-        page.Children.Add(Heading("Scegli tu"));
+        page.Children.Add(Heading(Lang.T("Scegli tu", "Your choice")));
         bool shell = App.IsShellMode;
-        _colors = Choice(page, "Colora anche Windows", "Modalità scura e colore principale presi dallo sfondo", Config.Current.SyncWindows);
-        _notifications = Choice(page, "Mostra le notifiche", "NovaShell le legge da Windows. Restano sul tuo PC", Config.Current.Notifications);
-        _autostart = Choice(page, "Avvia con Windows", null, !shell && Autostart.IsOn);
+        _colors = Choice(page, Lang.T("Colora anche Windows", "Colour Windows too"), Lang.T("Modalità scura e colore principale presi dallo sfondo", "Dark mode, and an accent colour taken from the wallpaper"), Config.Current.SyncWindows);
+        _notifications = Choice(page, Lang.T("Mostra le notifiche", "Show notifications"), Lang.T("NovaShell le legge da Windows. Restano sul tuo PC", "NovaShell reads them from Windows. They stay on your PC"), Config.Current.Notifications);
+        _autostart = Choice(page, Lang.T("Avvia con Windows", "Start with Windows"), null, !shell && Autostart.IsOn);
         if (shell) ((UIElement)((FrameworkElement)_autostart.Parent).Parent).Visibility = Visibility.Collapsed; // parte già da sola
 
-        page.Children.Add(Paragraph("Per uscire in qualsiasi momento: Ctrl + Alt + Shift + Q.\nNovaShell non si collega a internet e non raccoglie dati.", 12, 18));
+        page.Children.Add(Paragraph(Lang.T("Per uscire in qualsiasi momento: Ctrl + Alt + Shift + Q.\nNovaShell non si collega a internet e non raccoglie dati.", "To exit at any time: Ctrl + Alt + Shift + Q.\nNovaShell does not go online and collects no data."), 12, 18));
 
-        var decline = Ui.Button(Ui.Text("Esci senza cambiare nulla", 13, "SubtleTextBrush"), () => DialogResult = false);
+        var decline = Ui.Button(Ui.Text(Lang.T("Esci senza cambiare nulla", "Exit without changing anything"), 13, "SubtleTextBrush"), () => DialogResult = false);
         decline.Padding = new Thickness(18, 11, 18, 11);
-        var accept = Ui.Button(Ui.Text("Inizia", 13, "OnAccentBrush", bold: true), Accept);
+        var accept = Ui.Button(Ui.Text(Lang.T("Inizia", "Start"), 13, "OnAccentBrush", bold: true), Accept);
         accept.Padding = new Thickness(30, 11, 30, 11);
         accept.IsDefault = true;
         accept.SetResourceReference(BackgroundProperty, "AccentBrush");

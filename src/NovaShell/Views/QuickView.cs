@@ -32,11 +32,11 @@ public sealed class QuickView : UserControl, IDrawerContent
         _notifications.Changed += OnChanged;
         Config.Changed += OnChanged;
 
-        _clear = Ui.Button(Ui.Text("Cancella tutte", 12, "AccentBrush"), _notifications.Clear);
+        _clear = Ui.Button(Ui.Text(Lang.T("Cancella tutte", "Clear all"), 12, "AccentBrush"), _notifications.Clear);
         var header = new DockPanel { Margin = new Thickness(6, 14, 0, 6), Height = 32 };
         DockPanel.SetDock(_clear, Dock.Right);
         header.Children.Add(_clear);
-        header.Children.Add(Ui.Text("Notifiche", 14, "AccentBrush", bold: true));
+        header.Children.Add(Ui.Text(Lang.T("Notifiche", "Notifications"), 14, "AccentBrush", bold: true));
 
         _empty.HorizontalAlignment = HorizontalAlignment.Center;
         _empty.TextWrapping = TextWrapping.Wrap;
@@ -104,16 +104,16 @@ public sealed class QuickView : UserControl, IDrawerContent
         AddRadio(RadioKind.WiFi, "", "Wi-Fi", "ms-settings:network-wifi", RadioService.NetworkName());
         AddRadio(RadioKind.Bluetooth, "", "Bluetooth", "ms-settings:bluetooth", null);
         var config = Config.Current;
-        AddTile("", "Avvisi", config.Banners, config.Banners ? "Attivi" : "Silenziati",
+        AddTile("", Lang.T("Avvisi", "Banners"), config.Banners, config.Banners ? Lang.T("Attivi", "On") : Lang.T("Silenziati", "Silenced"),
             () => Config.Set(c => c.Banners = !c.Banners), null);
-        AddTile("", "Tiling", config.Tiling, config.Tiling ? "Attivo" : "Sospeso",
+        AddTile("", "Tiling", config.Tiling, config.Tiling ? Lang.T("Attivo", "On") : Lang.T("Sospeso", "Paused"),
             () => Config.Set(c => c.Tiling = !c.Tiling), null);
     }
 
     private void AddRadio(RadioKind kind, string icon, string title, string settingsPage, string? detail)
     {
         if (_radios.IsOn(kind) is not { } on) return; // il PC non ce l'ha
-        AddTile(icon, title, on, on ? detail ?? "Attivo" : "Spento", async () =>
+        AddTile(icon, title, on, on ? detail ?? Lang.T("Attivo", "On") : Lang.T("Spento", "Off"), async () =>
         {
             await _radios.SetAsync(kind, !on);
             await RefreshRadios();
@@ -134,7 +134,7 @@ public sealed class QuickView : UserControl, IDrawerContent
         if (settingsPage != null)
         {
             var more = Ui.Button(Ui.Icon("", 11, text), () => OpenSettings(settingsPage));
-            more.ToolTip = "Reti e dispositivi";
+            more.ToolTip = Lang.T("Reti e dispositivi", "Networks and devices");
             more.Padding = new Thickness(7);
             more.Margin = new Thickness(0, 0, -6, 0);
             DockPanel.SetDock(more, Dock.Right);
@@ -174,7 +174,7 @@ public sealed class QuickView : UserControl, IDrawerContent
         }
         bool empty = _notifications.Items.Count == 0;
         _clear.Visibility = empty ? Visibility.Collapsed : Visibility.Visible;
-        _empty.Text = !empty ? "" : _notifications.IsAvailable ? "Nessuna notifica" : !Config.Current.Notifications ? "Notifiche disattivate nelle impostazioni" : "Windows non permette di leggere le notifiche";
+        _empty.Text = !empty ? "" : _notifications.IsAvailable ? Lang.T("Nessuna notifica", "No notifications") : !Config.Current.Notifications ? Lang.T("Notifiche disattivate nelle impostazioni", "Notifications are turned off in settings") : Lang.T("Windows non permette di leggere le notifiche", "Windows does not allow reading notifications");
     }
 
     /// <summary>Usata anche dall'avviso che compare all'arrivo.</summary>
@@ -184,7 +184,7 @@ public sealed class QuickView : UserControl, IDrawerContent
         close.Padding = new Thickness(7);
         close.VerticalAlignment = VerticalAlignment.Top;
         close.Margin = new Thickness(6, -2, -8, 0);
-        close.ToolTip = "Rimuovi";
+        close.ToolTip = Lang.T("Rimuovi", "Dismiss");
         DockPanel.SetDock(close, Dock.Right);
 
         FrameworkElement icon = item.Icon == null ? Ui.Icon("", 18) : new Image { Source = item.Icon, Width = 24, Height = 24 };
@@ -192,7 +192,7 @@ public sealed class QuickView : UserControl, IDrawerContent
         icon.VerticalAlignment = VerticalAlignment.Top;
         icon.Margin = new Thickness(0, 2, 12, 0);
 
-        string time = item.Time.Date == DateTime.Today ? item.Time.ToString("t") : item.Time.ToString("d MMM");
+        string time = item.Time.Date == DateTime.Today ? item.Time.ToString("t", Lang.Culture) : item.Time.ToString("d MMM", Lang.Culture);
         var source = Ui.Text(item.App.Length > 0 ? $"{item.App} · {time}" : time, 11, "SubtleTextBrush");
         source.TextTrimming = TextTrimming.CharacterEllipsis;
         var title = Ui.Text(item.Title, 13, bold: true);

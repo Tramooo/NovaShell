@@ -43,7 +43,7 @@ public sealed class WallpaperWindow : Window
         _image.VerticalAlignment = VerticalAlignment.Center;
         Content = _image;
 
-        var choose = new MenuItem { Header = "Cambia sfondo…" };
+        var choose = new MenuItem { Header = Lang.T("Cambia sfondo…", "Change wallpaper…") };
         choose.Click += (_, _) => _wallpaper.Choose();
         ContextMenu = new ContextMenu { Items = { choose } };
 

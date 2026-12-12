@@ -1,6 +1,7 @@
 <appbar:AppBarWindow x:Class="NovaShell.Views.SideBar"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:l="clr-namespace:NovaShell.Services"
         xmlns:appbar="clr-namespace:ManagedShell.AppBar;assembly=ManagedShell.AppBar"
         xmlns:controls="clr-namespace:NovaShell.Controls"
         Title="NovaShell Barra"
@@ -18,7 +19,7 @@
         <!-- In alto: launcher -->
         <Button DockPanel.Dock="Top" Style="{StaticResource BarButton}" HorizontalAlignment="Center"
                 Background="{DynamicResource ContainerBrush}"
-                Click="LauncherButton_Click" ToolTip="Cerca un'app (Win)">
+                Click="LauncherButton_Click" ToolTip="{l:Loc 'Cerca un\'app (Win)', 'Search apps (Win)'}">
             <Path Data="M0,-9 C1.2,-2.4 2.4,-1.2 9,0 C2.4,1.2 1.2,2.4 0,9 C-1.2,2.4 -2.4,1.2 -9,0 C-2.4,-1.2 -1.2,-2.4 0,-9 Z"
                   Fill="{DynamicResource AccentBrush}" Width="18" Height="18" Stretch="Fill" />
         </Button>
@@ -28,13 +29,13 @@
 
         <!-- In basso: sessione, orologio, icone di sistema -->
         <Button x:Name="PowerButton" DockPanel.Dock="Bottom" Style="{StaticResource BarButton}" HorizontalAlignment="Center"
-                Margin="0,8,0,0" Click="PowerButton_Click" ToolTip="Sessione">
+                Margin="0,8,0,0" Click="PowerButton_Click" ToolTip="{l:Loc 'Sessione', 'Session'}">
             <TextBlock Text="&#xE7E8;" FontFamily="{StaticResource IconFont}" FontSize="15"
                        Foreground="{DynamicResource AccentBrush}" />
         </Button>
 
         <Button DockPanel.Dock="Bottom" Style="{StaticResource BarButton}" HorizontalAlignment="Center"
-                Margin="0,8,0,-4" Click="QuickButton_Click" ToolTip="Notifiche e controlli rapidi">
+                Margin="0,8,0,-4" Click="QuickButton_Click" ToolTip="{l:Loc 'Notifiche e controlli rapidi', 'Notifications and quick controls'}">
             <Grid>
                 <TextBlock Text="&#xEA8F;" FontFamily="{StaticResource IconFont}" FontSize="15"
                            Foreground="{DynamicResource AccentBrush}" />
@@ -94,7 +95,7 @@
                                     Click="TaskButton_Click" MouseUp="TaskButton_MouseUp" ToolTip="{Binding Title}">
                                 <Button.ContextMenu>
                                     <ContextMenu>
-                                        <MenuItem Header="Chiudi finestra" Click="TaskClose_Click" />
+                                        <MenuItem Header="{l:Loc 'Chiudi finestra', 'Close window'}" Click="TaskClose_Click" />
                                     </ContextMenu>
                                 </Button.ContextMenu>
                                 <Image x:Name="Icon" Source="{Binding Icon}" Width="22" Height="22"

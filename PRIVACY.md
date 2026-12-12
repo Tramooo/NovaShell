@@ -1,5 +1,23 @@
 # Privacy
 
+[Italiano sotto](#in-italiano)
+
+NovaShell **does not go online, does not collect data, and sends nothing to anyone**.
+This program will not transfer any information to other networked systems unless specifically requested by the user.
+
+This data stays on your PC:
+
+- **Notifications**: if you agree, NovaShell reads them from the Windows notification center to show them. Kept in memory only.
+  Turn it off in Settings → Panels.
+- **Media being played**: title, artist and cover, read from Windows for the dashboard. In memory only.
+- **Open windows and installed apps**: needed by the bar, tiling and launcher.
+- **Win key**: NovaShell intercepts the keyboard to recognise shortcuts with Win. It does not record what you type.
+- **Files in `%LOCALAPPDATA%\NovaShell`**: settings, error log and what is needed to put Windows back as it was.
+  The *Uninstall* button deletes them.
+
+Apps you open from NovaShell follow their own privacy rules.
+
+## In italiano
 NovaShell **non si collega a internet, non raccoglie dati e non invia niente a nessuno**.
 
 Questi dati restano sul tuo PC:
@@ -13,6 +31,3 @@ Questi dati restano sul tuo PC:
   Il pulsante *Disinstalla* li cancella.
 
 Le app che apri da NovaShell seguono le loro regole sulla privacy.
-
-*In English: NovaShell will not transfer any information to other networked systems.
-Notifications, media info and settings are only read and kept on your PC.*

@@ -22,7 +22,7 @@ public partial class SideBar : AppBarWindow
     private static extern int GetDoubleClickTime();
 
     private readonly DispatcherTimer _clockTimer;
-    private static readonly CultureInfo Culture = CultureInfo.CurrentCulture;
+    private static CultureInfo Culture => Lang.Culture;
 
     public SideBar(ShellManager shellManager, AppBarScreen screen)
         : base(shellManager.AppBarManager, shellManager.ExplorerHelper, shellManager.FullScreenHelper,
