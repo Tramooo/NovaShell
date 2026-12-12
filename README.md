@@ -9,6 +9,17 @@ panels, launcher, tiling with workspaces, and colours taken from your wallpaper.
 
 > **Stato**: versione 0.1, provata solo in una macchina virtuale.
 
+![Tre finestre disposte a riquadri](docs/tiling.png)
+
+| Dashboard | Launcher | Impostazioni |
+|---|---|---|
+| ![Dashboard](docs/dashboard.png) | ![Launcher](docs/launcher.png) | ![Impostazioni](docs/impostazioni.png) |
+
+## Scaricarla
+
+Dalla pagina [Releases](https://github.com/Tramooo/NovaShell/releases): estrai lo zip in una cartella e apri `NovaShell.exe`.
+Serve Windows 11 a 64 bit. Non è ancora firmata: per ora provala in una macchina virtuale.
+
 ## Cosa cambia in Windows
 
 Al primo avvio NovaShell lo spiega e chiede il consenso; prima non tocca nulla. Finché è aperta:
