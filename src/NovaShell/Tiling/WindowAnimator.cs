@@ -291,7 +291,7 @@ internal sealed class WindowAnimator : IDisposable
     }
 
     /// <summary>Si muovono i bordi, non le dimensioni: quelli vicini di due finestre restano alla stessa distanza.</summary>
-    private static PixelRect Between(PixelRect a, PixelRect b, double t) => new()
+    public static PixelRect Between(PixelRect a, PixelRect b, double t) => new()
     {
         Left = Mix(a.Left, b.Left, t), Top = Mix(a.Top, b.Top, t),
         Right = Mix(a.Right, b.Right, t), Bottom = Mix(a.Bottom, b.Bottom, t),

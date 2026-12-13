@@ -183,6 +183,11 @@ public sealed class SettingsWindow : Window
         Switch(Lang.T("Movimento animato", "Animated movement"), Lang.T("Le finestre scivolano al loro posto. La durata è in Aspetto", "Windows slide into place. The duration is in Appearance"),
             c.AnimateWindows, v => Config.Set(x => x.AnimateWindows = v));
 
+        Section("Workspace");
+        Switch(Lang.T("Gesti del mouse", "Mouse gestures"), Lang.T("Tenendo premuto Win: rotellina per cambiare workspace, con Shift porti anche la finestra; tasto centrale e trascini per farli scorrere",
+                "While holding Win: scroll to change workspace, add Shift to bring the window along; drag with the middle button to slide between them"),
+            c.WorkspaceGestures, v => Config.Set(x => x.WorkspaceGestures = v));
+
         if (App.Instance.WindowManager is { } windows) BuildRules(windows);
     }
 

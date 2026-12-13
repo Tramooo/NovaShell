@@ -63,6 +63,9 @@ Exiting (`Ctrl+Alt+Shift+Q`) puts everything back. It never goes online: see [PR
 | `Win+Ctrl+Shift+arrows` | Resize |
 | `Win+1…9` | Switch workspace |
 | `Win+Shift+1…9` | Move the window to another workspace |
+| `Win+wheel` | Previous or next workspace, on the mouse's screen |
+| `Win+Shift+wheel` | The same, bringing the window along |
+| `Win`+middle button, dragging | The workspace follows the mouse: past a quarter of the screen, or with a quick flick, it switches |
 | `Win+Alt+Enter` | Maximize or restore |
 | `Win+Alt+V` | Float or tile the window |
 | `Win+Alt+P` | Pause or resume tiling |
@@ -72,6 +75,8 @@ Exiting (`Ctrl+Alt+Shift+Q`) puts everything back. It never goes online: see [PR
 | `Ctrl+Alt+Shift+E` | Exit and reopen explorer |
 
 All except the launcher, arrows, workspaces and the two exit shortcuts can be changed in Settings.
+`Win` gestures with the mouse can be turned off in Settings → Windows, and are off while a full-screen game is running.
+
 With the mouse: drag a window onto another to swap them, onto another screen to move it there, or drag an edge to resize.
 
 ## Known limits

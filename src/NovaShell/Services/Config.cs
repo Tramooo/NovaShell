@@ -56,6 +56,8 @@ public sealed class Config
     public double Gap { get; set; } = 10;
     public bool ActiveBorder { get; set; } = true;
     public bool AnimateWindows { get; set; } = true;
+    /// <summary>Win con la rotellina o con il tasto centrale del mouse cambia workspace.</summary>
+    public bool WorkspaceGestures { get; set; } = true;
     public List<AppRule> Rules { get; set; } = new();
 
     // Pannelli

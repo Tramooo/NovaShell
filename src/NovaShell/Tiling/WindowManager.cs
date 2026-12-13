@@ -78,6 +78,9 @@ public sealed class WindowManager : IDisposable
     private readonly WinEventProc _eventProc; // tiene vivo il delegato finché Windows lo usa
     private readonly DispatcherTimer _scanTimer, _watchTimer;
     private readonly WindowAnimator _animator = new();
+    private readonly WorkspaceSlider _slider = new();
+    private Slide? _slide;
+    private ScreenSpace? _swiped; // schermo su cui si sta trascinando con il mouse
     private bool _dragging;
     private WindowTools.PixelRect _dragStart; // non il riquadro: alcune finestre rifiutano di stringersi quanto serve
     private ManagedWindow? _bordered;
@@ -115,6 +118,7 @@ public sealed class WindowManager : IDisposable
     /// </summary>
     public IReadOnlyList<ScreenSpace> SetScreens(IEnumerable<(string name, IntPtr monitor)> screens)
     {
+        EndSlide(now: true);
         var before = _screens;
         _screens = screens.Select(s =>
         {
@@ -247,6 +251,7 @@ public sealed class WindowManager : IDisposable
                 break;
             case EVENT_MOVESIZESTART:
                 _dragging = true;
+                EndSlide(now: true);
                 _animator.Finish();
                 _dragStart = VisibleRect(h);
                 return;
@@ -302,7 +307,8 @@ public sealed class WindowManager : IDisposable
     private void Scan()
     {
         // Se gli schermi sono cambiati si aspetta SetScreens: intanto Windows sposta le finestre per conto suo
-        if (_dragging || MonitorCount() != _screens.Count) return;
+        // Durante uno scorrimento si vedono anche finestre di altri workspace
+        if (_dragging || _slide != null || MonitorCount() != _screens.Count) return;
         bool changed = false;
         long now = Environment.TickCount64;
         IntPtr foreground = WindowTools.GetForegroundWindow();
@@ -533,20 +539,24 @@ public sealed class WindowManager : IDisposable
         if (!IsTiling || _dragging) return;
         foreach (var screen in _screens)
         {
-            if (!screen.IsReady) continue;
-            screen.Tree.Repack(screen.Area, screen.Gap);
-            screen.Tree.Layout(screen.Area, screen.Gap);
-            _animator.Together(() =>
-            {
-                foreach (var tile in screen.Tree.VisibleLeaves)
-                {
-                    var window = tile.Window!;
-                    if (IsZoomed(window.Handle) || IsFullScreen(window.Handle)) continue;
-                    Place(window, Inside(window, tile.Bounds), window.IsEntering ? EntryOf(tile) : null);
-                    window.IsEntering = false;
-                }
-            });
+            if (screen.IsReady) Arrange(screen, screen.Tree);
         }
+    }
+
+    private void Arrange(ScreenSpace screen, TileTree tree)
+    {
+        tree.Repack(screen.Area, screen.Gap);
+        tree.Layout(screen.Area, screen.Gap);
+        _animator.Together(() =>
+        {
+            foreach (var tile in tree.VisibleLeaves)
+            {
+                var window = tile.Window!;
+                if (IsZoomed(window.Handle) || IsFullScreen(window.Handle)) continue;
+                Place(window, Inside(window, tile.Bounds), window.IsEntering ? EntryOf(tile) : null);
+                window.IsEntering = false;
+            }
+        });
     }
 
     /// <summary>Se il posto è più piccolo del minimo la finestra sporge: almeno che non esca dallo schermo.</summary>
@@ -576,7 +586,7 @@ public sealed class WindowManager : IDisposable
         if (!again) window.Insisted = false;
         window.PlacedAt = Environment.TickCount64;
         window.Target = bounds;
-        _animator.MoveTo(window.Handle, window.Screen.Inner, bounds, rect, slide: !again, enter);
+        _animator.MoveTo(window.Handle, window.Screen.Inner, bounds, rect, slide: !again && _slide?.Screen != window.Screen, enter);
     }
 
     private void UpdateBorder()
@@ -689,20 +699,59 @@ public sealed class WindowManager : IDisposable
 
     public void SwitchTo(int workspace) => SwitchTo(ActiveScreen, workspace);
 
-    internal void SwitchTo(ScreenSpace screen, int workspace)
+    /// <param name="carried">Finestra appena portata in quel workspace: resta in vista mentre le altre scorrono.</param>
+    internal void SwitchTo(ScreenSpace screen, int workspace, ManagedWindow? carried = null)
     {
         if (workspace == screen.Current || workspace is < 0 or >= WorkspaceCount) return;
-        _animator.Finish();
-        int previous = screen.Current;
+        int previous = screen.Current, side = Math.Sign(workspace - previous);
+        bool slides = BeginSlide(screen, carried);
         screen.Current = workspace;
 
         Arrange(); // prima di mostrarle, così appaiono già al loro posto
-        foreach (var window in _windows.Values.Where(w => w.Screen == screen && w.Workspace == workspace)) SetShown(window, true);
-        foreach (var window in _windows.Values.Where(w => w.Screen == screen && w.Workspace == previous)) SetShown(window, false);
-        SaveHidden();
+        var entering = Show(screen, workspace, carried);
+        if (slides)
+        {
+            _slide!.Shown.Add(workspace);
+            _slider.Enter(side, entering);
+            _slider.Release(-side * screen.Inner.Height, SlideTime, Arrived(_slide));
+        }
+        else HideOthers(screen, [previous]);
+        FocusCurrent(screen);
+    }
 
+    /// <summary>Mostra le finestre di un workspace e restituisce quelle da far entrare, dialoghi compresi.</summary>
+    private List<IntPtr> Show(ScreenSpace screen, int workspace, ManagedWindow? except = null)
+    {
+        var entering = new List<IntPtr>();
+        foreach (var window in On(screen, workspace))
+        {
+            // Non IsIconic: appena mostrate alcune (il Terminale) risultano ridotte a icona per un attimo
+            if (window != except && !window.IsMinimized) entering.AddRange(window.HiddenDialogs.Append(window.Handle));
+            SetShown(window, true);
+        }
+        return entering;
+    }
+
+    /// <summary>Nasconde le finestre di quei workspace, tranne quello in uso.</summary>
+    private List<IntPtr> HideOthers(ScreenSpace screen, IEnumerable<int> workspaces)
+    {
+        var hidden = new List<IntPtr>();
+        foreach (var window in workspaces.Where(w => w != screen.Current).SelectMany(w => On(screen, w)).Where(w => w.IsShown))
+        {
+            SetShown(window, false);
+            hidden.AddRange(window.HiddenDialogs.Append(window.Handle));
+        }
+        SaveHidden();
+        return hidden;
+    }
+
+    private List<ManagedWindow> On(ScreenSpace screen, int workspace) =>
+        _windows.Values.Where(w => w.Screen == screen && w.Workspace == workspace).ToList();
+
+    private void FocusCurrent(ScreenSpace screen)
+    {
         Activate(screen);
-        var target = screen.LastFocused[workspace] ?? screen.Tree.VisibleLeaves.FirstOrDefault()?.Window;
+        var target = screen.LastFocused[screen.Current] ?? screen.Tree.VisibleLeaves.FirstOrDefault()?.Window;
         Focus(target?.Handle ?? GetShellWindow());
         UpdateBorder();
         Changed?.Invoke();
@@ -711,7 +760,13 @@ public sealed class WindowManager : IDisposable
     /// <summary>Porta la finestra attiva in un altro workspace dello stesso schermo e la segue.</summary>
     public void SendTo(int workspace)
     {
-        if (Active is not { } window || workspace == window.Screen.Current) return;
+        if (Active is { } window) SendTo(window, workspace);
+    }
+
+    private void SendTo(ManagedWindow window, int workspace)
+    {
+        if (workspace == window.Screen.Current || workspace is < 0 or >= WorkspaceCount) return;
+        EndSlide(now: true);
         var screen = window.Screen;
         var tree = screen.Tree;
         bool tiled = tree.Find(window) != null;
@@ -721,7 +776,114 @@ public sealed class WindowManager : IDisposable
         (window.Workspace, window.Home) = (workspace, null);
         if (tiled) InsertTile(window);
         screen.LastFocused[workspace] = window;
-        SwitchTo(screen, workspace);
+        SwitchTo(screen, workspace, window);
+    }
+
+    // ---------- Scorrimento fra workspace ----------
+
+    /// <summary>Uno scorrimento in corso: finché dura si vedono le finestre di più workspace.</summary>
+    private sealed class Slide
+    {
+        public required ScreenSpace Screen;
+        public readonly HashSet<int> Shown = new();
+    }
+
+    private const double ElasticLimit = 90;
+
+    private static double SlideScale => Config.Current.AnimateWindows ? Config.Current.AnimationScale : 0;
+    private static TimeSpan SlideTime => TimeSpan.FromMilliseconds(280 * SlideScale);
+
+    /// <summary>Copre le finestre dello schermo, pronte a scorrere. Falso se il cambio va fatto di colpo.</summary>
+    private bool BeginSlide(ScreenSpace screen, ManagedWindow? carried = null)
+    {
+        EndSlide(now: true);
+        _animator.Finish();
+        if (SlideScale <= 0 || !screen.IsReady) return false;
+        IntPtr foreground = WindowTools.GetForegroundWindow();
+        if (MonitorOf(foreground) == screen.Monitor && IsFullScreen(foreground)) return false;
+
+        var leaving = On(screen, screen.Current).Where(w => w != carried && !IsIconic(w.Handle)).ToList();
+        if (leaving.Any(w => IsFullScreen(w.Handle))) return false;
+        if (!_slider.Begin(screen.Inner, leaving.SelectMany(w => VisibleOwned(w.Handle).Append(w.Handle)), carried?.Handle ?? IntPtr.Zero)) return false;
+        _slide = new Slide { Screen = screen };
+        _slide.Shown.Add(screen.Current);
+        return true;
+    }
+
+    private Action Arrived(Slide slide) => () =>
+    {
+        if (_slide == slide) EndSlide(now: false); // nel frattempo può esserne partito un altro
+    };
+
+    /// <param name="now">Falso per aspettare che le finestre di troppo siano sparite, prima di scoprire quelle vere.</param>
+    private void EndSlide(bool now)
+    {
+        _swiped = null;
+        if (_slide is not { } slide) return;
+        _slide = null;
+        var hidden = HideOthers(slide.Screen, slide.Shown);
+        if (now) _slider.Stop();
+        else _slider.Close(hidden);
+        _scanTimer.Start(); // quello che è successo intanto
+    }
+
+    /// <summary>Rotellina con Win, sullo schermo del mouse.</summary>
+    /// <param name="carry">Porta con sé l'ultima finestra usata lì.</param>
+    public void Step(int step, bool carry)
+    {
+        if (_dragging || _swiped != null || ScreenAt(MonitorOfCursor()) is not { } screen) return;
+        int workspace = screen.Current + step;
+        if (!carry) SwitchTo(screen, workspace);
+        else if (screen.LastFocused[screen.Current] is { } window) SendTo(window, workspace);
+    }
+
+    /// <summary>Inizia a trascinare il workspace con il mouse.</summary>
+    public void BeginSwipe()
+    {
+        if (_dragging || ScreenAt(MonitorOfCursor()) is not { IsReady: true } screen) return;
+        BeginSlide(screen); // se non si può, il cambio avviene quando si lascia il tasto
+        _swiped = screen;
+    }
+
+    public void Swipe(int offset)
+    {
+        if (_swiped is not { } screen || _slide is not { } slide) return;
+        int side = -Math.Sign(offset), workspace = screen.Current + side, height = screen.Inner.Height;
+        if (workspace is < 0 or >= WorkspaceCount)
+        {
+            double limit = ElasticLimit * screen.Scale;
+            _slider.Follow(-side * limit * (1 - Math.Exp(-Math.Abs(offset) / (3 * limit)))); // non c'è altro: cede un po' e basta
+            return;
+        }
+        if (slide.Shown.Add(workspace))
+        {
+            if (IsTiling) Arrange(screen, screen.TreeOf(workspace));
+            _slider.Enter(side, Show(screen, workspace));
+        }
+        _slider.Follow(Math.Clamp(offset, -height, height));
+    }
+
+    /// <summary>Lasciato il tasto: oltre un quarto dello schermo, o con un colpo veloce, si cambia workspace.</summary>
+    public void EndSwipe(int offset, double speed)
+    {
+        if (_swiped is not { } screen) return;
+        Swipe(offset);
+        _swiped = null;
+        int side = -Math.Sign(offset), workspace = screen.Current + side, height = screen.Inner.Height;
+        double fast = 900 * screen.Scale;
+        bool back = Math.Abs(speed) > fast && Math.Sign(speed) != Math.Sign(offset);
+        bool enough = Math.Abs(offset) > height / 4 || (Math.Abs(speed) > fast && Math.Abs(offset) > 30 * screen.Scale);
+        bool changes = side != 0 && enough && !back && workspace is >= 0 and < WorkspaceCount;
+
+        if (_slide is not { } slide)
+        {
+            if (changes) SwitchTo(screen, workspace);
+            return;
+        }
+        double left = Math.Clamp((changes ? height - Math.Abs(offset) : Math.Abs(offset)) / (double)height, 0, 1);
+        if (changes) screen.Current = workspace;
+        _slider.Release(changes ? -side * height : 0, SlideTime * Math.Clamp(left * 1.5, 0.5, 1), Arrived(slide));
+        if (changes) FocusCurrent(screen);
     }
 
     // ---------- Finestre nascoste ----------
@@ -732,7 +894,8 @@ public sealed class WindowManager : IDisposable
         window.IsShown = shown;
         if (shown)
         {
-            ShowWindowAsync(window.Handle, SW_SHOWNA);
+            // Il Terminale, nascosto, si riduce a icona da solo: chiedendogli di tornare com'era non perde tempo ad accorgersene
+            ShowWindowAsync(window.Handle, IsIconic(window.Handle) && !window.IsMinimized ? SW_SHOWNOACTIVATE : SW_SHOWNA);
             foreach (IntPtr dialog in window.HiddenDialogs) ShowWindowAsync(dialog, SW_SHOWNA);
             window.HiddenDialogs.Clear();
         }
@@ -785,6 +948,9 @@ public sealed class WindowManager : IDisposable
     {
         _scanTimer.Stop();
         _watchTimer.Stop();
+        EndSlide(now: true);
+        _scanTimer.Stop();
+        _slider.Dispose();
         _animator.Dispose();
         Theme.Changed -= UpdateBorder;
         foreach (IntPtr hook in _hooks) UnhookWinEvent(hook);

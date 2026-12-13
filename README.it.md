@@ -60,7 +60,7 @@ Uscendo (`Ctrl+Alt+Shift+Q`) rimette tutto com'era. Non si collega a internet: v
 - **Tre disposizioni**: spirale, principale e pila (una finestra grande e le altre accanto), colonne. Si sceglie in Impostazioni → Finestre;
   `Win+Alt+O` la cambia solo nel workspace in uso, fino al riavvio. Su uno schermo verticale si girano per il lato lungo.
 - **Regole per le app** (Impostazioni → Finestre): per ogni programma scegli se resta libero, in quale workspace e su quale schermo si apre.
-- **9 workspace** per ogni schermo, con indicatore nella barra (clic o rotellina per cambiare).
+- **9 workspace** per ogni schermo, con indicatore nella barra (clic o rotellina per cambiare). Scorrono in verticale, e con il mouse si trascinano.
 - **Più schermi**: ognuno ha barra, cornice, pannelli e workspace suoi. Se ne scolleghi uno, le sue finestre passano
   al principale e tornano quando lo ricolleghi.
 - **Controlli di Windows** nella barra: lingua della tastiera, rete, Bluetooth, volume e batteria. Clic per aprire un riquadro accanto all'icona, clic destro per le impostazioni,
@@ -92,6 +92,9 @@ Tiling, workspace e tasto `Win` sono attivi solo nelle modalità 2 e 3 (vedi sot
 | `Win+Ctrl+Shift+frecce` | Ridimensiona |
 | `Win+1…9` | Cambia workspace |
 | `Win+Shift+1…9` | Porta la finestra in un altro workspace |
+| `Win+rotellina` | Workspace precedente o successivo, sullo schermo del mouse |
+| `Win+Shift+rotellina` | Lo stesso, portando la finestra |
+| `Win`+tasto centrale, trascinando | Il workspace segue il mouse: oltre un quarto dello schermo, o con un colpo veloce, si cambia |
 | `Win+Alt+Invio` | Ingrandisci o ripristina |
 | `Win+Alt+V` | Finestra libera, o di nuovo a riquadro |
 | `Win+Alt+P` | Sospende o riattiva il tiling |
@@ -99,6 +102,8 @@ Tiling, workspace e tasto `Win` sono attivi solo nelle modalità 2 e 3 (vedi sot
 | `Win+Q` | Chiudi finestra |
 
 Tranne launcher, frecce e workspace, si cambiano tutte dalle impostazioni. `Win+L` e `Win+G` restano di Windows.
+
+I gesti con `Win` e il mouse si tolgono in Impostazioni → Finestre, e con un gioco a schermo intero sono spenti.
 
 Con il mouse: trascina una finestra su un'altra per scambiarle, su un altro schermo per portarcela, o un bordo per ridimensionare.
 Le altre combinazioni (`Win+E`, `Win+S`, `Win+Ctrl+frecce`, …) restano quelle di Windows.

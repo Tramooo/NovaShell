@@ -132,6 +132,16 @@ internal sealed class WindowStage : IDisposable
         return true;
     }
 
+    /// <summary>La porta davanti alle altre e la mostra lì.</summary>
+    public void Raise(IntPtr h, PixelRect at)
+    {
+        if (_layers.FirstOrDefault(l => l.Window == h) is not { } layer || DwmRegisterThumbnail(_window, h, out IntPtr thumbnail) != 0) return;
+        IntPtr before = layer.Thumbnail;
+        layer.Thumbnail = thumbnail;
+        Draw(layer, at);
+        DwmUnregisterThumbnail(before); // solo ora, altrimenti per un fotogramma non ci sarebbe
+    }
+
     /// <summary>Le finestre ferme: alcune intanto si chiudono o si riducono a icona.</summary>
     public void DrawStill(Func<IntPtr, bool> isMoving)
     {
@@ -145,6 +155,20 @@ internal sealed class WindowStage : IDisposable
                 if (layer.Snapshot != IntPtr.Zero) Hide(layer.Snapshot);
             }
         }
+    }
+
+    /// <summary>La finestra com'è adesso, spostata in verticale.</summary>
+    public void DrawMoved(IntPtr h, int down)
+    {
+        if (_layers.FirstOrDefault(l => l.Window == h) is not { } layer) return;
+        if (!NativeWindows.IsWindowVisible(h) || NativeWindows.IsIconic(h))
+        {
+            Hide(layer.Thumbnail);
+            return;
+        }
+        var at = NativeWindows.VisibleRect(h);
+        (at.Top, at.Bottom) = (at.Top + down, at.Bottom + down);
+        Draw(layer, at);
     }
 
     /// <summary>Mostra la finestra in quel rettangolo, senza ridurla né ingrandirla: se è più grande si vede la parte in alto a sinistra.</summary>

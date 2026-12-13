@@ -150,6 +150,10 @@ public partial class App : Application
         {
             // Senza la taskbar il menu Start è fuori posto: il tasto Win apre il launcher
             _winKey = new WinKeyService(_hotkeys, ToggleLauncher, BuildShortcuts()) { VolumeKey = OnVolumeKey };
+            _ = new WinMouseService(_winKey)
+            {
+                Step = _windows!.Step, DragBegan = _windows.BeginSwipe, DragMoved = _windows.Swipe, DragEnded = _windows.EndSwipe,
+            };
         }
 
         if (IsShellMode)

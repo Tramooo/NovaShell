@@ -62,12 +62,15 @@ public sealed class WinKeyService : IDisposable
     private readonly HookProc _proc; // tiene vivo il delegato finché Windows lo usa
     private Dispatcher? _dispatcher;
     private IntPtr _hook;
-    private bool _aloneSoFar;
+    private bool _aloneSoFar, _winDown;
     private volatile IReadOnlyDictionary<(ModifierKeys, Key), Action> _shortcuts;
     private volatile Action<Shortcut?>? _capture;
     private readonly Dispatcher _ui = Dispatcher.CurrentDispatcher;
     /// <summary>Tasti del volume: +1 alza, -1 abbassa, 0 muto. Windows non li vede, così non mostra il suo indicatore.</summary>
     public Action<int>? VolumeKey { get; set; }
+
+    /// <summary>Win premuto o lasciato, anche insieme ad altri tasti. Chiamata sul thread dei tasti, fuori dall'hook.</summary>
+    public Action<bool>? WinChanged { get; set; }
 
     private readonly HashSet<uint> _held = new(); // tasti trattenuti: Windows non li vede premuti
 
@@ -122,6 +125,12 @@ public sealed class WinKeyService : IDisposable
             var key = Marshal.PtrToStructure<KeyInfo>(lParam);
             // Anche inviati da altri programmi, come quelli di tastiere e mouse con tasti configurabili
             if (key.Vk is VK_VOLUME_MUTE or VK_VOLUME_DOWN or VK_VOLUME_UP && TryVolume(key.Vk, wParam.ToInt32() is WM_KEYDOWN or WM_SYSKEYDOWN)) return 1;
+            if (key.Vk is VK_LWIN or VK_RWIN && WinChanged is { } changed)
+            {
+                bool pressed = wParam.ToInt32() is WM_KEYDOWN or WM_SYSKEYDOWN;
+                if (pressed != _winDown) _dispatcher!.BeginInvoke(DispatcherPriority.Send, () => changed(pressed));
+                _winDown = pressed;
+            }
             if ((key.Flags & LLKHF_INJECTED) == 0)
             {
                 bool isWin = key.Vk is VK_LWIN or VK_RWIN;
@@ -194,13 +203,16 @@ public sealed class WinKeyService : IDisposable
         bool canRepeat = modifiers == (ModifierKeys.Control | ModifierKeys.Shift) && key is Key.Left or Key.Up or Key.Right or Key.Down;
         if (action != null && (!repeated || canRepeat)) _ui.BeginInvoke(action);
 
-        if (!repeated)
-        {
-            // Windows vede solo Win premuto: senza un altro tasto aprirebbe Start al rilascio
-            var neutral = new[] { Press(VK_NEUTRAL, 0), Press(VK_NEUTRAL, KEYEVENTF_KEYUP) };
-            SendInput((uint)neutral.Length, neutral, Marshal.SizeOf<KeyInput>());
-        }
+        if (!repeated) Use();
         return true;
+    }
+
+    /// <summary>Win è servito a qualcosa. Windows vede solo lui premuto: senza un altro tasto aprirebbe Start al rilascio.</summary>
+    internal void Use()
+    {
+        _aloneSoFar = false;
+        var neutral = new[] { Press(VK_NEUTRAL, 0), Press(VK_NEUTRAL, KEYEVENTF_KEYUP) };
+        SendInput((uint)neutral.Length, neutral, Marshal.SizeOf<KeyInput>());
     }
 
     private void EndCapture(Shortcut? shortcut)
