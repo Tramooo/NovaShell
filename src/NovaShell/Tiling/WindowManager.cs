@@ -8,8 +8,13 @@ namespace NovaShell.Tiling;
 public sealed class ManagedWindow(IntPtr handle)
 {
     public readonly IntPtr Handle = handle;
+    public required ScreenSpace Screen;
     public int Workspace;
-    public bool IsMinimized, IsMaximized;
+    /// <summary>Schermo e workspace da cui viene, se il suo schermo è stato scollegato.</summary>
+    public (ScreenSpace screen, int workspace)? Home;
+    public bool IsShown = true, IsMinimized, IsMaximized;
+    /// <summary>Appena arrivata: entra insieme al bordo della finestra che le fa posto.</summary>
+    public bool IsEntering;
     /// <summary>Finestre di dialogo nascoste insieme a questa.</summary>
     public readonly List<IntPtr> HiddenDialogs = new();
     /// <summary>Quando NovaShell l'ha mostrata o nascosta: Windows lo fa con un po' di ritardo.</summary>
@@ -20,8 +25,27 @@ public sealed class ManagedWindow(IntPtr handle)
     public WindowTools.PixelRect? Target;
 }
 
+/// <summary>Uno schermo: ha i suoi workspace, indipendenti da quelli degli altri.</summary>
+public sealed class ScreenSpace(WindowManager manager, string name)
+{
+    public readonly string Name = name;
+    internal readonly TileTree[] Trees = Enumerable.Range(0, WindowManager.WorkspaceCount).Select(_ => new TileTree()).ToArray();
+    internal readonly ManagedWindow?[] LastFocused = new ManagedWindow?[WindowManager.WorkspaceCount];
+    internal IntPtr Monitor;
+    internal WindowTools.PixelRect Area, Inner;
+    internal double Scale = 1;
+    internal int Gap;
+
+    public int Current { get; internal set; }
+    internal TileTree Tree => Trees[Current];
+    internal bool IsReady => Area.Width > 0 && Area.Height > 0;
+
+    public bool IsOccupied(int workspace) => manager.IsOccupied(this, workspace);
+    public void SwitchTo(int workspace) => manager.SwitchTo(this, workspace);
+}
+
 /// <summary>
-/// Dispone le finestre a riquadri e le divide in workspace, sullo schermo principale.
+/// Dispone le finestre a riquadri e le divide in workspace, su ogni schermo.
 /// Le finestre dei workspace non attivi sono nascoste: il loro elenco è su file, così si recuperano dopo un crash.
 /// </summary>
 public sealed class WindowManager : IDisposable
@@ -30,24 +54,21 @@ public sealed class WindowManager : IDisposable
     private const int SettleTime = 800;
 
     private readonly Dictionary<IntPtr, ManagedWindow> _windows = new();
-    private readonly TileTree[] _trees = Enumerable.Range(0, WorkspaceCount).Select(_ => new TileTree()).ToArray();
-    private readonly ManagedWindow?[] _lastFocused = new ManagedWindow?[WorkspaceCount];
+    private readonly Dictionary<string, ScreenSpace> _known = new(); // anche quelli scollegati, che possono tornare
+    private List<ScreenSpace> _screens = new(); // il primo è il principale
+    private ScreenSpace? _active;
+    private IntPtr _cursorMonitor;
     private readonly HashSet<IntPtr> _ignored = new();
     private readonly List<IntPtr> _hooks = new();
     private readonly WinEventProc _eventProc; // tiene vivo il delegato finché Windows lo usa
     private readonly DispatcherTimer _scanTimer, _watchTimer;
     private readonly WindowAnimator _animator = new();
-    private WindowTools.PixelRect _area;
-    private WindowTools.PixelRect _inner;
-    private double _scale = 1;
-    private int _gap;
     private bool _dragging;
     private WindowTools.PixelRect _dragStart; // non il riquadro: alcune finestre rifiutano di stringersi quanto serve
     private ManagedWindow? _bordered;
 
     private static string HiddenFile => Path.Combine(App.DataFolder, "finestre-nascoste.txt");
 
-    public int Current { get; private set; }
     public static bool IsTiling => Config.Current.Tiling;
 
     /// <summary>Workspace attivo o finestre presenti cambiati.</summary>
@@ -67,30 +88,116 @@ public sealed class WindowManager : IDisposable
         _watchTimer.Tick += (_, _) => Scan();
     }
 
-    public bool IsOccupied(int workspace) => _windows.Values.Any(w => w.Workspace == workspace);
+    internal bool IsOccupied(ScreenSpace screen, int workspace) =>
+        _windows.Values.Any(w => w.Screen == screen && w.Workspace == workspace);
 
-    /// <summary>Area dentro la cornice. La prima chiamata avvia la gestione delle finestre.</summary>
-    public void SetArea(WindowTools.PixelRect inner, double scale)
+    // ---------- Schermi ----------
+
+    /// <summary>
+    /// Schermi collegati, il principale per primo. Le finestre di uno schermo scollegato passano al principale
+    /// e tornano indietro quando ricompare: succede anche solo spegnendo il monitor.
+    /// </summary>
+    public IReadOnlyList<ScreenSpace> SetScreens(IEnumerable<(string name, IntPtr monitor)> screens)
     {
-        (_inner, _scale) = (inner, scale);
+        var before = _screens;
+        _screens = screens.Select(s =>
+        {
+            if (!_known.TryGetValue(s.name, out var screen)) _known[s.name] = screen = new ScreenSpace(this, s.name);
+            screen.Monitor = s.monitor;
+            return screen;
+        }).ToList();
+        if (_active == null || !_screens.Contains(_active)) _active = _screens[0];
+
+        foreach (var window in _windows.Values.ToList())
+        {
+            if (!_screens.Contains(window.Screen))
+            {
+                var home = window.Home ?? (window.Screen, window.Workspace);
+                Transfer(window, _screens[0], window.Workspace);
+                window.Home = home;
+            }
+            else if (window.Home is { } home && _screens.Contains(home.screen) && !before.Contains(home.screen))
+                Transfer(window, home.screen, home.workspace);
+        }
+        SaveHidden();
+        Changed?.Invoke();
+        return _screens;
+    }
+
+    /// <summary>Area dentro la cornice di uno schermo. Quando ci sono tutte inizia la gestione delle finestre.</summary>
+    public void SetArea(ScreenSpace screen, WindowTools.PixelRect inner, double scale)
+    {
+        (screen.Inner, screen.Scale) = (inner, scale);
         int gap = (int)Math.Round(Config.Current.Gap * scale);
         var area = new WindowTools.PixelRect
         { Left = inner.Left + gap, Top = inner.Top + gap, Right = inner.Right - gap, Bottom = inner.Bottom - gap };
-        if (area.Width <= 0 || area.Height <= 0 || area.Equals(_area)) return;
-        (_area, _gap) = (area, gap);
+        if (area.Width <= 0 || area.Height <= 0) return;
+        (screen.Area, screen.Gap) = (area, gap);
 
-        if (_hooks.Count == 0) Start();
-        else Arrange();
+        if (_hooks.Count > 0) Arrange();
+        else if (_screens.All(s => s.IsReady)) Start();
     }
 
     /// <summary>Riprende spazi, tiling e bordo dalle impostazioni.</summary>
     public void ApplySettings()
     {
         if (_hooks.Count == 0) return;
-        SetArea(_inner, _scale);
+        foreach (var screen in _screens) SetArea(screen, screen.Inner, screen.Scale);
         Arrange();
         UpdateBorder();
     }
+
+    private ScreenSpace? ScreenAt(IntPtr monitor) => _screens.FirstOrDefault(s => s.Monitor == monitor);
+
+    /// <summary>Lo schermo su cui agiscono le scorciatoie: quello della finestra attiva o, sul desktop, quello del mouse.</summary>
+    public ScreenSpace ActiveScreen
+    {
+        get
+        {
+            if (Active is { } window) return window.Screen;
+            // Dopo un cambio di workspace con la tastiera il mouse può essere altrove: conta solo se poi si sposta
+            IntPtr monitor = MonitorOfCursor();
+            if (monitor != _cursorMonitor && ScreenAt(monitor) is { } screen) Activate(screen);
+            return _active!;
+        }
+    }
+
+    private void Activate(ScreenSpace screen) => (_active, _cursorMonitor) = (screen, MonitorOfCursor());
+
+    /// <summary>Porta la finestra in un workspace, anche di un altro schermo, e la mostra o nasconde di conseguenza.</summary>
+    private void Transfer(ManagedWindow window, ScreenSpace screen, int workspace, ManagedWindow? beside = null)
+    {
+        var tree = window.Screen.Trees[window.Workspace];
+        bool tiled = tree.Find(window) != null;
+        tree.Remove(window);
+        ref var last = ref window.Screen.LastFocused[window.Workspace];
+        if (last == window) last = tree.VisibleLeaves.FirstOrDefault()?.Window;
+
+        (window.Screen, window.Workspace, window.Home) = (screen, workspace, null);
+        window.ChangedAt = Environment.TickCount64; // finché non arriva risulta ancora sullo schermo di prima
+        if (tiled) InsertTile(window, beside);
+        bool shown = workspace == screen.Current;
+        window.IsEntering = tiled && shown && window.IsShown;
+        if (shown != window.IsShown) SetShown(window, shown);
+    }
+
+    /// <summary>Lo schermo più vicino in una direzione.</summary>
+    private ScreenSpace? Beside(ScreenSpace from, Direction direction)
+    {
+        var a = from.Area;
+        return _screens.Where(s => s != from && s.IsReady).Select(s =>
+            (screen: s, distance: TileTree.Distance(a, s.Area, direction), overlap: TileTree.Overlap(a, s.Area, direction)))
+            .Where(x => x.distance >= 0 && x.overlap > 0)
+            .OrderBy(x => x.distance).ThenByDescending(x => x.overlap)
+            .Select(x => x.screen).FirstOrDefault();
+    }
+
+    /// <summary>Il riquadro dello schermo accanto che si incontra per primo andando in una direzione.</summary>
+    private static TileNode? Facing(ScreenSpace screen, WindowTools.PixelRect from, Direction direction) =>
+        screen.Tree.VisibleLeaves
+            .OrderBy(n => TileTree.Distance(from, n.Bounds, direction))
+            .ThenByDescending(n => TileTree.Overlap(from, n.Bounds, direction))
+            .FirstOrDefault();
 
     private void Start()
     {
@@ -118,7 +225,7 @@ public sealed class WindowManager : IDisposable
                 break;
             case EVENT_MOVESIZESTART:
                 _dragging = true;
-                _animator.Cancel(h);
+                _animator.Finish();
                 _dragStart = VisibleRect(h);
                 return;
             case EVENT_MOVESIZEEND:
@@ -126,20 +233,23 @@ public sealed class WindowManager : IDisposable
                 OnDragged(h);
                 return;
         }
-        if (!_scanTimer.IsEnabled) _scanTimer.Start();
+        // Una finestra nuova va sistemata prima che si veda nel posto scelto dal suo programma
+        if (ev is EVENT_SHOW or EVENT_UNCLOAKED && !_windows.ContainsKey(h) && !_ignored.Contains(h) && IsAppWindow(h)) Scan();
+        else if (!_scanTimer.IsEnabled) _scanTimer.Start();
     }
 
     private void OnForeground(IntPtr h)
     {
         if (!_windows.TryGetValue(h, out var window)) return;
-        _lastFocused[window.Workspace] = window;
+        window.Screen.LastFocused[window.Workspace] = window;
+        Activate(window.Screen);
         UpdateBorder();
     }
 
     private void OnDragged(IntPtr h)
     {
         if (!IsTiling || !_windows.TryGetValue(h, out var window) || IsZoomed(h)) return;
-        var tree = _trees[window.Workspace];
+        var (screen, tree) = (window.Screen, window.Screen.Trees[window.Workspace]);
         if (tree.Find(window) is not { } tile) return;
 
         window.Target = null; // deve tornare al suo posto anche se non è cambiato
@@ -148,18 +258,29 @@ public sealed class WindowManager : IDisposable
         {
             // Spostata: si scambia con il riquadro sotto il mouse, altrimenti torna al suo posto
             var (x, y) = Cursor();
-            var target = tree.VisibleLeaves.FirstOrDefault(n =>
+            TileNode? Under(TileTree tiles) => tiles.VisibleLeaves.FirstOrDefault(n =>
                 x >= n.Bounds.Left && x < n.Bounds.Right && y >= n.Bounds.Top && y < n.Bounds.Bottom);
+
+            if (ScreenAt(MonitorOfCursor()) is { } other && other != screen)
+            {
+                Transfer(window, other, other.Current, Under(other.Tree)?.Window); // su un altro schermo: va ad abitare lì
+                OnForeground(h);
+                Arrange();
+                Changed?.Invoke();
+                return;
+            }
+            var target = Under(tree);
             if (target != null && target != tile) (tile.Window, target.Window) = (target.Window, tile.Window);
         }
-        else tree.ResizeTo(tile, _dragStart, rect, _gap);
+        else tree.ResizeTo(tile, _dragStart, rect, screen.Gap);
         Arrange();
     }
 
     /// <summary>Confronta le finestre aperte con quelle conosciute.</summary>
     private void Scan()
     {
-        if (_dragging) return;
+        // Se gli schermi sono cambiati si aspetta SetScreens: intanto Windows sposta le finestre per conto suo
+        if (_dragging || MonitorCount() != _screens.Count) return;
         bool changed = false;
         long now = Environment.TickCount64;
         IntPtr foreground = WindowTools.GetForegroundWindow();
@@ -174,14 +295,20 @@ public sealed class WindowManager : IDisposable
                 Forget(window);
                 changed = true;
             }
-            else if (window.Workspace == Current)
+            else if (window.Workspace == window.Screen.Current)
             {
                 bool minimized = IsIconic(h);
-                if (settled && (!IsWindowVisible(h) || IsCloaked(h) || (!minimized && !IsOnPrimary(h))))
+                if (settled && (!IsWindowVisible(h) || IsCloaked(h)))
                 {
-                    Forget(window); // chiusa nel tray o portata su un altro schermo
+                    Forget(window); // chiusa nel tray
                     changed = true;
                     continue;
+                }
+                if (settled && !minimized && MovedTo(window) is { } screen)
+                {
+                    Transfer(window, screen, screen.Current);
+                    if (h == foreground) OnForeground(h);
+                    changed = true;
                 }
                 // Appena tornate in vista alcune (il Terminale) risultano ridotte a icona per un attimo: non si rifà la disposizione
                 if (minimized && !settled) continue;
@@ -200,14 +327,14 @@ public sealed class WindowManager : IDisposable
 
         foreach (IntPtr h in AllVisible())
         {
-            if (_windows.ContainsKey(h) || _ignored.Contains(h) || !IsAppWindow(h) || !IsOnPrimary(h)) continue;
-            if (CanControl(h)) Add(h);
+            if (_windows.ContainsKey(h) || _ignored.Contains(h) || !IsAppWindow(h) || ScreenAt(MonitorOf(h)) is not { } screen) continue;
+            if (CanControl(h)) Add(h, screen);
             else _ignored.Add(h);
             changed = true;
         }
         _ignored.RemoveWhere(h => !IsWindow(h));
 
-        if (wanted != null) SwitchTo(wanted.Workspace);
+        if (wanted != null) SwitchTo(wanted.Screen, wanted.Workspace);
         else if (changed)
         {
             Arrange();
@@ -215,9 +342,21 @@ public sealed class WindowManager : IDisposable
         }
     }
 
-    private void Add(IntPtr h)
+    /// <summary>Lo schermo su cui la finestra è stata portata da qualcun altro, oppure null se è sul suo.</summary>
+    private ScreenSpace? MovedTo(ManagedWindow window)
     {
-        var window = new ManagedWindow(h) { Workspace = Current, IsMinimized = IsIconic(h) };
+        IntPtr monitor = MonitorOf(window.Handle);
+        if (monitor == window.Screen.Monitor || _animator.IsMoving(window.Handle)) return null;
+        // Con una dimensione minima può sporgere dal riquadro fin sull'altro schermo: è ancora dove l'abbiamo messa
+        var seen = VisibleRect(window.Handle);
+        if (window.Target is { } target && Math.Abs(seen.Left - target.Left) <= 2 && Math.Abs(seen.Top - target.Top) <= 2) return null;
+        return ScreenAt(monitor);
+    }
+
+    private void Add(IntPtr h, ScreenSpace screen)
+    {
+        var window = new ManagedWindow(h) { Screen = screen, Workspace = screen.Current, IsMinimized = IsIconic(h) };
+        window.IsEntering = _watchTimer.IsEnabled; // non quelle già aperte all'avvio
         _windows[h] = window;
         if (IsResizable(h)) InsertTile(window);
         if (h == WindowTools.GetForegroundWindow()) OnForeground(h);
@@ -232,52 +371,72 @@ public sealed class WindowManager : IDisposable
         again.Start();
     }
 
-    private void InsertTile(ManagedWindow window)
+    /// <param name="beside">La finestra da dividere in due; altrimenti l'ultima usata.</param>
+    private void InsertTile(ManagedWindow window, ManagedWindow? beside = null)
     {
-        var tree = _trees[window.Workspace];
+        var screen = window.Screen;
+        var tree = screen.Trees[window.Workspace];
         if (IsTiling)
         {
             foreach (var other in tree.Leaves.Select(n => n.Window!).Append(window))
                 if (IsZoomed(other.Handle)) ShowWindowAsync(other.Handle, SW_SHOWNOACTIVATE);
         }
-        tree.Insert(window, _lastFocused[window.Workspace]);
-        tree.Layout(_area, _gap); // serve a decidere il verso della prossima divisione
+        tree.Insert(window, beside ?? screen.LastFocused[window.Workspace]);
+        if (screen.IsReady) tree.Layout(screen.Area, screen.Gap); // serve a decidere il verso della prossima divisione
     }
 
     private void Forget(ManagedWindow window)
     {
         _windows.Remove(window.Handle);
-        _animator.Cancel(window.Handle);
-        _trees[window.Workspace].Remove(window);
-        for (int i = 0; i < WorkspaceCount; i++)
-            if (_lastFocused[i] == window) _lastFocused[i] = null;
+        _animator.Forget(window.Handle);
+        window.Screen.Trees[window.Workspace].Remove(window);
+        ref var last = ref window.Screen.LastFocused[window.Workspace];
+        if (last == window) last = null;
         if (_bordered == window) _bordered = null;
     }
 
     private void Arrange()
     {
         if (!IsTiling || _dragging) return;
-        var tree = _trees[Current];
-        tree.Layout(_area, _gap);
-        foreach (var tile in tree.VisibleLeaves)
+        foreach (var screen in _screens)
         {
-            IntPtr h = tile.Window!.Handle;
-            if (!IsZoomed(h) && !IsFullScreen(h)) Place(tile.Window, tile.Bounds);
+            if (!screen.IsReady) continue;
+            screen.Tree.Layout(screen.Area, screen.Gap);
+            _animator.Together(() =>
+            {
+                foreach (var tile in screen.Tree.VisibleLeaves)
+                {
+                    var window = tile.Window!;
+                    if (IsZoomed(window.Handle) || IsFullScreen(window.Handle)) continue;
+                    Place(window, tile.Bounds, window.IsEntering ? EntryOf(tile) : null);
+                    window.IsEntering = false;
+                }
+            });
         }
     }
 
-    private void Place(ManagedWindow window, WindowTools.PixelRect bounds)
+    /// <summary>Il lato da cui la finestra accanto si ritira per farle posto; null se è sola.</summary>
+    private static WindowTools.PixelRect? EntryOf(TileNode tile)
+    {
+        if (tile.Parent is not { First.HasVisible: true } split || split.Second != tile) return null;
+        var entry = tile.Bounds;
+        if (split.SideBySide) entry.Left = entry.Right;
+        else entry.Top = entry.Bottom;
+        return entry;
+    }
+
+    private void Place(ManagedWindow window, WindowTools.PixelRect bounds, WindowTools.PixelRect? enter = null)
     {
         var rect = RectFor(window.Handle, bounds, ref window.Margins, measure: !_animator.IsMoving(window.Handle));
         // Stesso posto di prima: la finestra l'ha rifiutato o si è spostata da sola, quindi niente animazione a ogni tentativo
         bool again = window.Target is { } last && last.Equals(bounds) && !_animator.IsMoving(window.Handle);
         window.Target = bounds;
-        _animator.MoveTo(window.Handle, rect, slide: !again);
+        _animator.MoveTo(window.Handle, window.Screen.Inner, bounds, rect, slide: !again, enter);
     }
 
     private void UpdateBorder()
     {
-        var active = _lastFocused[Current];
+        var active = _active?.LastFocused[_active.Current];
         if (_bordered != null && _bordered != active) SetBorder(_bordered.Handle, null);
         _bordered = active;
         if (active != null) SetBorder(active.Handle, Config.Current.ActiveBorder ? Theme.Accent : null);
@@ -286,28 +445,55 @@ public sealed class WindowManager : IDisposable
     // ---------- Comandi ----------
 
     /// <summary>La finestra attiva, se è gestita da qui.</summary>
-    private ManagedWindow? Active => _windows.GetValueOrDefault(WindowTools.GetForegroundWindow()) is { } w && w.Workspace == Current ? w : null;
+    private ManagedWindow? Active =>
+        _windows.GetValueOrDefault(WindowTools.GetForegroundWindow()) is { } w && w.Workspace == w.Screen.Current ? w : null;
 
-    private TileNode? ActiveTile => _trees[Current].Find(Active ?? _lastFocused[Current]);
+    private static TileNode? ActiveTile(ScreenSpace screen, ManagedWindow? active) =>
+        screen.Tree.Find(active ?? screen.LastFocused[screen.Current]);
 
     public void MoveFocus(Direction direction)
     {
-        var tree = _trees[Current];
-        var target = ActiveTile is { } tile ? tree.Neighbor(tile, direction) : tree.VisibleLeaves.FirstOrDefault();
+        var screen = ActiveScreen;
+        var tile = ActiveTile(screen, Active);
+        var target = tile != null ? screen.Tree.Neighbor(tile, direction) : null;
+        if (target == null && Beside(screen, direction) is { } other)
+        {
+            // Oltre il bordo si passa allo schermo accanto
+            target = Facing(other, tile?.Bounds ?? screen.Area, direction);
+            if (target == null)
+            {
+                Activate(other);
+                Focus(GetShellWindow());
+                UpdateBorder();
+                return;
+            }
+        }
+        if (tile == null) target ??= screen.Tree.VisibleLeaves.FirstOrDefault();
         if (target != null) Focus(target.Window!.Handle);
     }
 
     public void MoveWindow(Direction direction)
     {
-        if (ActiveTile is not { } tile || _trees[Current].Neighbor(tile, direction) is not { } target) return;
-        (tile.Window, target.Window) = (target.Window, tile.Window);
+        var screen = ActiveScreen;
+        if (ActiveTile(screen, Active) is not { } tile) return;
+        if (screen.Tree.Neighbor(tile, direction) is { } target) (tile.Window, target.Window) = (target.Window, tile.Window);
+        else if (Beside(screen, direction) is { } other)
+        {
+            var window = tile.Window!;
+            Transfer(window, other, other.Current, Facing(other, tile.Bounds, direction)?.Window);
+            other.LastFocused[other.Current] = window;
+            Activate(other);
+            UpdateBorder();
+            Changed?.Invoke();
+        }
         Arrange();
     }
 
     public void Resize(Direction direction)
     {
-        if (ActiveTile is not { } tile) return;
-        _trees[Current].Resize(tile, direction, 0.04);
+        var screen = ActiveScreen;
+        if (ActiveTile(screen, Active) is not { } tile) return;
+        screen.Tree.Resize(tile, direction, 0.04);
         Arrange();
     }
 
@@ -325,19 +511,21 @@ public sealed class WindowManager : IDisposable
     public void ToggleFloating()
     {
         if (Active is not { } window) return;
-        var tree = _trees[Current];
+        var screen = window.Screen;
+        var tree = screen.Tree;
         if (tree.Find(window) == null)
         {
             if (!IsResizable(window.Handle)) return;
-            _lastFocused[Current] = null; // non può dividere sé stessa
+            screen.LastFocused[screen.Current] = null; // non può dividere sé stessa
             InsertTile(window);
-            _lastFocused[Current] = window;
+            screen.LastFocused[screen.Current] = window;
         }
         else
         {
             tree.Remove(window);
-            int w = _area.Width * 6 / 10, h = _area.Height * 7 / 10;
-            int x = _area.Left + (_area.Width - w) / 2, y = _area.Top + (_area.Height - h) / 2;
+            var area = screen.Area;
+            int w = area.Width * 6 / 10, h = area.Height * 7 / 10;
+            int x = area.Left + (area.Width - w) / 2, y = area.Top + (area.Height - h) / 2;
             window.Target = null;
             Place(window, new WindowTools.PixelRect { Left = x, Top = y, Right = x + w, Bottom = y + h });
         }
@@ -349,35 +537,41 @@ public sealed class WindowManager : IDisposable
         Config.Set(c => c.Tiling = !c.Tiling);
     }
 
-    public void SwitchTo(int workspace)
+    public void SwitchTo(int workspace) => SwitchTo(ActiveScreen, workspace);
+
+    internal void SwitchTo(ScreenSpace screen, int workspace)
     {
-        if (workspace == Current || workspace is < 0 or >= WorkspaceCount) return;
-        int previous = Current;
-        Current = workspace;
+        if (workspace == screen.Current || workspace is < 0 or >= WorkspaceCount) return;
+        _animator.Finish();
+        int previous = screen.Current;
+        screen.Current = workspace;
 
         Arrange(); // prima di mostrarle, così appaiono già al loro posto
-        foreach (var window in _windows.Values.Where(w => w.Workspace == workspace)) SetShown(window, true);
-        foreach (var window in _windows.Values.Where(w => w.Workspace == previous)) SetShown(window, false);
+        foreach (var window in _windows.Values.Where(w => w.Screen == screen && w.Workspace == workspace)) SetShown(window, true);
+        foreach (var window in _windows.Values.Where(w => w.Screen == screen && w.Workspace == previous)) SetShown(window, false);
         SaveHidden();
 
-        var target = _lastFocused[workspace] ?? _trees[workspace].VisibleLeaves.FirstOrDefault()?.Window;
+        Activate(screen);
+        var target = screen.LastFocused[workspace] ?? screen.Tree.VisibleLeaves.FirstOrDefault()?.Window;
         Focus(target?.Handle ?? GetShellWindow());
         UpdateBorder();
         Changed?.Invoke();
     }
 
-    /// <summary>Porta la finestra attiva in un altro workspace e la segue.</summary>
+    /// <summary>Porta la finestra attiva in un altro workspace dello stesso schermo e la segue.</summary>
     public void SendTo(int workspace)
     {
-        if (workspace == Current || Active is not { } window) return;
-        bool tiled = _trees[Current].Find(window) != null;
-        _trees[Current].Remove(window);
-        _lastFocused[Current] = _trees[Current].VisibleLeaves.FirstOrDefault()?.Window;
+        if (Active is not { } window || workspace == window.Screen.Current) return;
+        var screen = window.Screen;
+        var tree = screen.Tree;
+        bool tiled = tree.Find(window) != null;
+        tree.Remove(window);
+        screen.LastFocused[screen.Current] = tree.VisibleLeaves.FirstOrDefault()?.Window;
 
-        window.Workspace = workspace;
+        (window.Workspace, window.Home) = (workspace, null);
         if (tiled) InsertTile(window);
-        _lastFocused[workspace] = window;
-        SwitchTo(workspace);
+        screen.LastFocused[workspace] = window;
+        SwitchTo(screen, workspace);
     }
 
     // ---------- Finestre nascoste ----------
@@ -385,6 +579,7 @@ public sealed class WindowManager : IDisposable
     private static void SetShown(ManagedWindow window, bool shown)
     {
         window.ChangedAt = Environment.TickCount64;
+        window.IsShown = shown;
         if (shown)
         {
             ShowWindowAsync(window.Handle, SW_SHOWNA);
@@ -406,7 +601,7 @@ public sealed class WindowManager : IDisposable
     {
         try
         {
-            var hidden = _windows.Values.Where(w => w.Workspace != Current).SelectMany(w => w.HiddenDialogs.Append(w.Handle));
+            var hidden = _windows.Values.Where(w => !w.IsShown).SelectMany(w => w.HiddenDialogs.Append(w.Handle));
             File.WriteAllLines(HiddenFile, hidden.Select(h => $"{h} {ProcessOf(h)}"));
         }
         catch (IOException ex)

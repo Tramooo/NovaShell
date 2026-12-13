@@ -9,13 +9,14 @@
     <!-- ManagedShell usa System.Windows.Forms: senza questo manca nella versione autonoma -->
     <UseWindowsForms>true</UseWindowsForms>
     <ApplicationIcon>NovaShell.ico</ApplicationIcon>
-    <Version>0.3.0</Version>
+    <Version>0.4.0</Version>
     <Product>NovaShell</Product>
     <Company>NovaShell contributors</Company>
     <Description>NovaShell</Description>
     <Copyright>Copyright (c) 2026 NovaShell contributors</Copyright>
     <!-- Il numero di versione resta uguale per ogni compilazione della stessa versione -->
     <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
   </PropertyGroup>
 
   <ItemGroup>

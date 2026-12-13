@@ -102,24 +102,27 @@ public sealed class TileTree
         }
     }
 
+    /// <summary>Quanto b è oltre a in una direzione; negativo se non lo è.</summary>
+    public static int Distance(WindowTools.PixelRect a, WindowTools.PixelRect b, Direction direction) => direction switch
+    {
+        Direction.Left => a.Left - b.Right,
+        Direction.Right => b.Left - a.Right,
+        Direction.Up => a.Top - b.Bottom,
+        _ => b.Top - a.Bottom,
+    };
+
+    /// <summary>Quanto bordo hanno in comune lungo quella direzione.</summary>
+    public static int Overlap(WindowTools.PixelRect a, WindowTools.PixelRect b, Direction direction) =>
+        direction is Direction.Left or Direction.Right
+            ? Math.Min(a.Bottom, b.Bottom) - Math.Max(a.Top, b.Top)
+            : Math.Min(a.Right, b.Right) - Math.Max(a.Left, b.Left);
+
     public TileNode? Neighbor(TileNode from, Direction direction)
     {
         var a = from.Bounds;
         return VisibleLeaves.Where(n => n != from).Select(n =>
         {
-            var b = n.Bounds;
-            bool horizontal = direction is Direction.Left or Direction.Right;
-            int distance = direction switch
-            {
-                Direction.Left => a.Left - b.Right,
-                Direction.Right => b.Left - a.Right,
-                Direction.Up => a.Top - b.Bottom,
-                _ => b.Top - a.Bottom,
-            };
-            int overlap = horizontal
-                ? Math.Min(a.Bottom, b.Bottom) - Math.Max(a.Top, b.Top)
-                : Math.Min(a.Right, b.Right) - Math.Max(a.Left, b.Left);
-            return (node: n, distance, overlap);
+            return (node: n, distance: Distance(a, n.Bounds, direction), overlap: Overlap(a, n.Bounds, direction));
         })
         .Where(x => x.distance >= 0 && x.overlap > 0)
         .OrderBy(x => x.distance).ThenByDescending(x => x.overlap)

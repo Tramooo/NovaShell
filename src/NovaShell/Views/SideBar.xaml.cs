@@ -1,7 +1,10 @@
+using System.Collections.Specialized;
+using System.ComponentModel;
 using System.Globalization;
 using System.Runtime.InteropServices;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Data;
 using System.Windows.Input;
 using System.Windows.Threading;
 using ManagedShell;
@@ -22,16 +25,40 @@ public partial class SideBar : AppBarWindow
     private static extern int GetDoubleClickTime();
 
     private readonly DispatcherTimer _clockTimer;
+
+    /// <summary>I pannelli dello schermo di questa barra.</summary>
+    public Drawers? Drawers { get; set; }
+
     private static CultureInfo Culture => Lang.Culture;
 
-    public SideBar(ShellManager shellManager, AppBarScreen screen)
+    public SideBar(ShellManager shellManager, AppBarScreen screen, SystemStatus status)
         : base(shellManager.AppBarManager, shellManager.ExplorerHelper, shellManager.FullScreenHelper,
                screen, AppBarEdge.Left, AppBarMode.Normal, BarWidth)
     {
         InitializeComponent();
 
-        TaskList.ItemsSource = shellManager.Tasks.GroupedWindows;
-        TrayList.ItemsSource = shellManager.NotificationArea.AllIcons;
+        // Solo le finestre di questo schermo: seguono anche gli spostamenti da uno all'altro
+        var windows = shellManager.Tasks.CreateGroupedWindowsCollection();
+        var shown = windows.Filter;
+        windows.Filter = w => shown?.Invoke(w) != false && ((ApplicationWindow)w).HMonitor == screen.HMonitor;
+        if (windows is ICollectionViewLiveShaping { CanChangeLiveFiltering: true } live)
+        {
+            live.LiveFilteringProperties.Add(nameof(ApplicationWindow.HMonitor));
+            live.IsLiveFiltering = true;
+        }
+        TaskList.ItemsSource = windows;
+
+        Status.Attach(status);
+        Status.VolumeClicked += () => Drawers?.ToggleLevels();
+        if (screen.Primary) // come fa Windows, le icone dei programmi stanno su uno schermo solo
+        {
+            WindowsIcons.ItemsSource = IconsWhere(shellManager, SystemStatus.IsWindowsIcon);
+            var apps = IconsWhere(shellManager, SystemStatus.IsAppIcon);
+            AppIcons.ItemsSource = apps;
+            void ShowPill() => AppsPill.Visibility = apps.IsEmpty ? Visibility.Collapsed : Visibility.Visible;
+            ((INotifyCollectionChanged)apps).CollectionChanged += (_, _) => ShowPill();
+            ShowPill();
+        }
 
         _clockTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(1) };
         _clockTimer.Tick += (_, _) => UpdateClock();
@@ -39,9 +66,18 @@ public partial class SideBar : AppBarWindow
         UpdateClock();
     }
 
-    public void AttachWorkspaces(WindowManager manager)
+    private static ListCollectionView IconsWhere(ShellManager shell, Predicate<NotifyIcon> filter)
     {
-        Workspaces.Attach(manager);
+        var view = new ListCollectionView(shell.NotificationArea.TrayIcons) { Filter = icon => filter((NotifyIcon)icon) };
+        view.LiveFilteringProperties.Add(nameof(NotifyIcon.IsHidden));
+        view.LiveFilteringProperties.Add(nameof(NotifyIcon.Title));
+        view.IsLiveFiltering = true;
+        return view;
+    }
+
+    public void AttachWorkspaces(WindowManager manager, ScreenSpace space)
+    {
+        Workspaces.Attach(manager, space);
         Workspaces.Visibility = Visibility.Visible;
     }
 
@@ -70,7 +106,7 @@ public partial class SideBar : AppBarWindow
 
     // ---------- Launcher ----------
 
-    private void LauncherButton_Click(object sender, RoutedEventArgs e) => App.Instance.ToggleLauncher();
+    private void LauncherButton_Click(object sender, RoutedEventArgs e) => Drawers?.ToggleLauncher();
 
     // ---------- Finestre aperte ----------
 
@@ -154,11 +190,11 @@ public partial class SideBar : AppBarWindow
 
     // ---------- Pannelli ----------
 
-    private void QuickButton_Click(object sender, RoutedEventArgs e) => App.Instance.ToggleQuick();
+    private void QuickButton_Click(object sender, RoutedEventArgs e) => Drawers?.ToggleQuick();
 
     public void ShowUnseen(bool unseen) => UnseenDot.Visibility = unseen ? Visibility.Visible : Visibility.Collapsed;
 
-    private void PowerButton_Click(object sender, RoutedEventArgs e) => App.Instance.ToggleSession();
+    private void PowerButton_Click(object sender, RoutedEventArgs e) => Drawers?.ToggleSession();
 
-    private void Clock_Click(object sender, MouseButtonEventArgs e) => App.Instance.ToggleDashboard();
+    private void Clock_Click(object sender, MouseButtonEventArgs e) => Drawers?.ToggleDashboard();
 }

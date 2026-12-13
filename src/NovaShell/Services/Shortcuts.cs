@@ -53,17 +53,18 @@ public sealed record ShellAction(string Id, string Italian, string English, stri
 {
     public string Title => Lang.T(Italian, English);
 
+    // Evitano le combinazioni di Windows, tranne quelle di funzioni che NovaShell sostituisce (A e T, che scorre la taskbar)
     public static readonly ShellAction[] All =
     [
-        new("dashboard", "Apri la dashboard", "Open the dashboard", "D0"),
+        new("dashboard", "Apri la dashboard", "Open the dashboard", "Alt+C"),
         new("quick", "Apri notifiche e controlli rapidi", "Open notifications and quick controls", "A"),
         new("session", "Apri il pannello di sessione", "Open the session panel", ""),
-        new("settings", "Apri le impostazioni di NovaShell", "Open NovaShell settings", "OemComma"),
-        new("terminal", "Apri il terminale", "Open the terminal", "Return"),
-        new("close", "Chiudi la finestra", "Close the window", "Q"),
-        new("maximize", "Ingrandisci o ripristina", "Maximize or restore", "F"),
-        new("float", "Finestra libera o a riquadro", "Float or tile the window", "T"),
-        new("tiling", "Sospendi o riattiva il tiling", "Pause or resume tiling", "Shift+T"),
+        new("settings", "Apri le impostazioni di NovaShell", "Open NovaShell settings", "Alt+OemComma"),
+        new("terminal", "Apri il terminale", "Open the terminal", "T"),
+        new("close", "Chiudi la finestra", "Close the window", "Alt+Q"),
+        new("maximize", "Ingrandisci o ripristina", "Maximize or restore", "Alt+Return"),
+        new("float", "Finestra libera o a riquadro", "Float or tile the window", "Alt+V"),
+        new("tiling", "Sospendi o riattiva il tiling", "Pause or resume tiling", "Alt+P"),
     ];
 
     public Shortcut? Shortcut => Services.Shortcut.Parse(
@@ -71,7 +72,7 @@ public sealed record ShellAction(string Id, string Italian, string English, stri
 
     /// <summary>Le combinazioni usate da frecce e workspace, che non si cambiano.</summary>
     public static bool IsReserved(Shortcut s) =>
-        (s.Key is Key.Left or Key.Up or Key.Right or Key.Down && s.Modifiers is ModifierKeys.None or ModifierKeys.Shift or ModifierKeys.Control)
+        (s.Key is Key.Left or Key.Up or Key.Right or Key.Down && s.Modifiers is ModifierKeys.None or ModifierKeys.Shift or (ModifierKeys.Control | ModifierKeys.Shift))
         || (s.Key is >= Key.D1 and <= Key.D9 && s.Modifiers is ModifierKeys.None or ModifierKeys.Shift)
         || s is { Modifiers: ModifierKeys.None, Key: Key.L or Key.G }; // blocco e Game Bar: Windows le vede comunque
 

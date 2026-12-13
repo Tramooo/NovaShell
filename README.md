@@ -6,7 +6,7 @@ A desktop shell for Windows 11, inspired by Hyprland and [caelestia-dots](https:
 animated panels, launcher, tiling with workspaces, and colours taken from your wallpaper.
 Written in WPF on .NET 10, with [ManagedShell](https://github.com/cairoshell/ManagedShell) for the low-level parts.
 
-> **Status**: early preview, tested only in a virtual machine.
+> **Status**: early preview, tested in a virtual machine and on one PC with two screens.
 
 ![Three tiled windows](docs/tiling.png)
 
@@ -17,7 +17,7 @@ Written in WPF on .NET 10, with [ManagedShell](https://github.com/cairoshell/Man
 ## Download
 
 From [Releases](https://github.com/Tramooo/NovaShell/releases): extract the zip into a folder and open `NovaShell.exe`.
-It needs 64-bit Windows 11. It is not signed yet, so for now try it in a virtual machine.
+It needs 64-bit Windows 11. It is not signed yet, so Smart App Control blocks it. If you can, try it in a virtual machine first.
 
 ## What it changes in Windows
 
@@ -29,7 +29,7 @@ NovaShell explains this on first run and asks for consent; it touches nothing be
 
 Exiting (`Ctrl+Alt+Shift+Q`) puts everything back. It never goes online: see [PRIVACY.md](PRIVACY.md).
 
-**To uninstall**: Settings (`Win+,`) → System → *Uninstall*, then delete the program folder.
+**To uninstall**: Settings (`Win+Alt+,`) → System → *Uninstall*, then delete the program folder.
 
 ## Features
 
@@ -37,7 +37,9 @@ Exiting (`Ctrl+Alt+Shift+Q`) puts everything back. It never goes online: see [PR
 - **Panels** that slide out of the frame: dashboard (calendar, media, CPU, RAM, disk), quick controls and notifications,
   volume and brightness, session.
 - **Launcher** for classic and Store apps.
-- **Tiling** like Hyprland, with 9 workspaces and windows that slide into place. Primary screen only.
+- **Tiling** like Hyprland, with windows that slide into place and 9 workspaces on each screen.
+- **Multiple screens**: each one has its own bar, frame, panels and workspaces.
+- **Windows controls** (network, Bluetooth, volume, battery) in the bar, separate from the icons of background apps. The keyboard volume keys show NovaShell's own panel.
 - **Colours from the wallpaper**, for NovaShell and, if you want, for Windows too.
 - **Settings** for colours, frame, animations, tiling, panels and shortcuts. Changes apply at once.
 - **English and Italian**: it follows the language of Windows, or you choose in Settings → System.
@@ -48,23 +50,23 @@ Exiting (`Ctrl+Alt+Shift+Q`) puts everything back. It never goes online: see [PR
 |---|---|
 | `Win` or `Alt+Space` | Launcher |
 | `Win+A` | Notifications and quick controls |
-| `Win+0` | Dashboard |
-| `Win+,` | NovaShell settings |
-| `Win+Enter` | Terminal |
+| `Win+Alt+C` | Dashboard |
+| `Win+Alt+,` | NovaShell settings |
+| `Win+T` | Terminal |
 | `Win+arrows` | Move to the next window |
-| `Win+Shift+arrows` | Swap with the next window |
-| `Win+Ctrl+arrows` | Resize |
+| `Win+Shift+arrows` | Swap with the next window, or send it to the next screen |
+| `Win+Ctrl+Shift+arrows` | Resize |
 | `Win+1…9` | Switch workspace |
 | `Win+Shift+1…9` | Move the window to another workspace |
-| `Win+F` | Maximize or restore |
-| `Win+T` | Float or tile the window |
-| `Win+Shift+T` | Pause or resume tiling |
-| `Win+Q` | Close the window |
+| `Win+Alt+Enter` | Maximize or restore |
+| `Win+Alt+V` | Float or tile the window |
+| `Win+Alt+P` | Pause or resume tiling |
+| `Win+Alt+Q` | Close the window |
 | `Ctrl+Alt+Shift+Q` | Exit NovaShell |
 | `Ctrl+Alt+Shift+E` | Exit and reopen explorer |
 
 All except the launcher, arrows, workspaces and the two exit shortcuts can be changed in Settings.
-With the mouse: drag a window onto another to swap them, or drag an edge to resize.
+With the mouse: drag a window onto another to swap them, onto another screen to move it there, or drag an edge to resize.
 
 ## Known limits
 

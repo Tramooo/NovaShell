@@ -4,15 +4,16 @@ using NovaShell.Tiling;
 
 namespace NovaShell.Views;
 
-/// <summary>Tutti i pannelli della shell e i bordi da cui escono. Ne resta aperto uno alla volta.</summary>
+/// <summary>Tutti i pannelli di uno schermo e i bordi da cui escono. Ne resta aperto uno alla volta.</summary>
 public sealed class Drawers
 {
     private readonly Drawer _launcher, _dashboard, _levels, _session, _quick, _banner;
     private readonly QuickView _quickView;
+    private readonly LevelsView _levelsView;
 
     public Drawers(ScreenFrame frame, NotificationService notifications)
     {
-        var levels = new LevelsView();
+        var levels = _levelsView = new LevelsView(frame.Screen);
         _launcher = new Drawer(frame, AppBarEdge.Bottom, new LauncherView(), length: 560, depth: 470);
         _dashboard = new Drawer(frame, AppBarEdge.Top, new DashboardView(), DashboardView.Length, DashboardView.Depth);
         _levels = new Drawer(frame, AppBarEdge.Right, levels, LevelsView.Length, LevelsView.DepthOne);
@@ -30,7 +31,7 @@ public sealed class Drawers
             _banner.OpenPassive();
         };
         _notifications = notifications;
-        notifications.Arrived += _showBanner;
+        if (frame.Screen.Primary) notifications.Arrived += _showBanner; // un avviso solo, non uno per schermo
 
         levels.BrightnessFound += () => _levels.SetDepth(LevelsView.DepthTwo);
         frame.EdgeHovered += edge =>
@@ -48,6 +49,15 @@ public sealed class Drawers
 
     public void ToggleLauncher() => Toggle(_launcher);
     public void ToggleDashboard() => Toggle(_dashboard);
+    public void ToggleLevels() => Toggle(_levels);
+
+    /// <summary>Il volume è appena cambiato dalla tastiera.</summary>
+    public void ShowLevels()
+    {
+        _levelsView.RefreshVolume();
+        if (All.All(d => d == _levels || !d.IsOpen)) _levels.OpenBriefly();
+    }
+
     public void ToggleSession() => Toggle(_session);
 
     public void ToggleQuick()

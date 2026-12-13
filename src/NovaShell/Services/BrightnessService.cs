@@ -4,10 +4,12 @@ using System.Runtime.InteropServices;
 namespace NovaShell.Services;
 
 /// <summary>
-/// Luminosità dello schermo principale: via WMI per i portatili, via DDC/CI per i monitor esterni.
+/// Luminosità di uno schermo: via WMI per i portatili, via DDC/CI per i monitor esterni.
 /// Sono chiamate lente (decine di millisecondi): vanno fatte fuori dal thread dell'interfaccia.
 /// </summary>
-public sealed class BrightnessService
+/// <param name="monitor">Schermo da regolare.</param>
+/// <param name="primary">WMI non dice quale schermo regola: vale solo per il principale.</param>
+public sealed class BrightnessService(IntPtr monitor, bool primary)
 {
     [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)]
     private struct PhysicalMonitor
@@ -15,9 +17,6 @@ public sealed class BrightnessService
         public IntPtr Handle;
         [MarshalAs(UnmanagedType.ByValTStr, SizeConst = 128)] public string Description;
     }
-
-    [DllImport("user32.dll")]
-    private static extern IntPtr MonitorFromPoint(long point, uint flags);
 
     [DllImport("dxva2.dll")]
     private static extern bool GetNumberOfPhysicalMonitorsFromHMONITOR(IntPtr monitor, out uint count);
@@ -41,7 +40,7 @@ public sealed class BrightnessService
     /// <summary>Da 0 a 1, oppure null se lo schermo non permette di regolarla.</summary>
     public Task<double?> ReadAsync() => Task.Run(() =>
     {
-        lock (_access) return ReadPanel() ?? WithMonitor((_, min, current, max) => (current - min) / (double)(max - min));
+        lock (_access) return (primary ? ReadPanel() : null) ?? WithMonitor((_, min, current, max) => (current - min) / (double)(max - min));
     });
 
     /// <summary>Durante un trascinamento arrivano molti valori: scrive solo il più recente.</summary>
@@ -70,7 +69,7 @@ public sealed class BrightnessService
                 }
                 lock (_access)
                 {
-                    if (!WritePanel(value))
+                    if (!primary || !WritePanel(value))
                         WithMonitor((handle, min, _, max) => SetMonitorBrightness(handle, (uint)Math.Round(min + value * (max - min))) ? 1 : 0);
                 }
             }
@@ -108,12 +107,11 @@ public sealed class BrightnessService
         return false;
     }
 
-    private static double? WithMonitor(Func<IntPtr, uint, uint, uint, double> action)
+    private double? WithMonitor(Func<IntPtr, uint, uint, uint, double> action)
     {
-        IntPtr screen = MonitorFromPoint(0, 1); // 1 = schermo principale
-        if (!GetNumberOfPhysicalMonitorsFromHMONITOR(screen, out uint count) || count == 0) return null;
+        if (!GetNumberOfPhysicalMonitorsFromHMONITOR(monitor, out uint count) || count == 0) return null;
         var monitors = new PhysicalMonitor[count];
-        if (!GetPhysicalMonitorsFromHMONITOR(screen, count, monitors)) return null;
+        if (!GetPhysicalMonitorsFromHMONITOR(monitor, count, monitors)) return null;
         try
         {
             IntPtr handle = monitors[0].Handle;

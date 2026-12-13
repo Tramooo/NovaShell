@@ -8,8 +8,9 @@ namespace NovaShell.Views;
 
 public partial class LauncherView : UserControl, IDrawerContent
 {
-    private List<AppEntry> _apps = new();
-    private bool _loading;
+    // In comune tra gli schermi: l'elenco è lo stesso
+    private static List<AppEntry> _apps = new();
+    private static bool _loading;
 
     public event Action? CloseRequested;
 

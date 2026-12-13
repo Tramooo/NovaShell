@@ -34,7 +34,7 @@ public sealed class WelcomeWindow : Window
 
         page.Children.Add(Heading(Lang.T("Sempre", "Always")));
         page.Children.Add(Fact("", Lang.T("Nasconde la barra delle applicazioni e mette la sua a sinistra", "Hides the taskbar and puts its own bar on the left")));
-        page.Children.Add(Fact("", Lang.T("Dispone le finestre a riquadri. Si può sospendere con Win + Shift + T", "Tiles your windows. Pause it with Win + Shift + T")));
+        page.Children.Add(Fact("", Lang.T("Dispone le finestre a riquadri. Si può sospendere con Win + Alt + P", "Tiles your windows. Pause it with Win + Alt + P")));
         page.Children.Add(Fact("", Lang.T("Usa il tasto Win per il launcher e per altre scorciatoie, che puoi cambiare", "Uses the Win key for the launcher and other shortcuts, which you can change")));
 
         page.Children.Add(Heading(Lang.T("Scegli tu", "Your choice")));

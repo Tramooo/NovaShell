@@ -15,6 +15,7 @@ public sealed class WinKeyService : IDisposable
 {
     private const int WH_KEYBOARD_LL = 13, WM_KEYDOWN = 0x100, WM_SYSKEYDOWN = 0x104;
     private const int VK_SHIFT = 0x10, VK_CONTROL = 0x11, VK_MENU = 0x12, VK_LWIN = 0x5B, VK_RWIN = 0x5C, VK_NEUTRAL = 0xE8;
+    private const int VK_VOLUME_MUTE = 0xAD, VK_VOLUME_DOWN = 0xAE, VK_VOLUME_UP = 0xAF;
     private const uint LLKHF_INJECTED = 0x10, INPUT_KEYBOARD = 1, KEYEVENTF_EXTENDEDKEY = 1, KEYEVENTF_KEYUP = 2;
 
     [StructLayout(LayoutKind.Sequential)]
@@ -65,6 +66,9 @@ public sealed class WinKeyService : IDisposable
     private volatile IReadOnlyDictionary<(ModifierKeys, Key), Action> _shortcuts;
     private volatile Action<Shortcut?>? _capture;
     private readonly Dispatcher _ui = Dispatcher.CurrentDispatcher;
+    /// <summary>Tasti del volume: +1 alza, -1 abbassa, 0 muto. Windows non li vede, così non mostra il suo indicatore.</summary>
+    public Action<int>? VolumeKey { get; set; }
+
     private readonly HashSet<uint> _held = new(); // tasti trattenuti: Windows non li vede premuti
 
     /// <param name="action">Win premuto da solo.</param>
@@ -116,6 +120,8 @@ public sealed class WinKeyService : IDisposable
         if (code >= 0)
         {
             var key = Marshal.PtrToStructure<KeyInfo>(lParam);
+            // Anche inviati da altri programmi, come quelli di tastiere e mouse con tasti configurabili
+            if (key.Vk is VK_VOLUME_MUTE or VK_VOLUME_DOWN or VK_VOLUME_UP && TryVolume(key.Vk, wParam.ToInt32() is WM_KEYDOWN or WM_SYSKEYDOWN)) return 1;
             if ((key.Flags & LLKHF_INJECTED) == 0)
             {
                 bool isWin = key.Vk is VK_LWIN or VK_RWIN;
@@ -144,6 +150,16 @@ public sealed class WinKeyService : IDisposable
             }
         }
         return CallNextHookEx(_hook, code, wParam, lParam);
+    }
+
+    private bool TryVolume(uint vk, bool down)
+    {
+        if (!down) return _held.Remove(vk);
+        if (VolumeKey is not { } act) return false;
+        bool repeated = !_held.Add(vk);
+        if (vk != VK_VOLUME_MUTE) _ui.BeginInvoke(() => act(vk == VK_VOLUME_UP ? 1 : -1));
+        else if (!repeated) _ui.BeginInvoke(() => act(0));
+        return true;
     }
 
     /// <summary>Vero se il tasto va trattenuto, perché fa parte di una combinazione nostra.</summary>
@@ -175,7 +191,7 @@ public sealed class WinKeyService : IDisposable
         _aloneSoFar = false;
         bool repeated = !_held.Add(vk);
         // Tenendo premuto si ripete solo il ridimensionamento: chiudere o spostare a raffica farebbe danni
-        bool canRepeat = modifiers == ModifierKeys.Control && key is Key.Left or Key.Up or Key.Right or Key.Down;
+        bool canRepeat = modifiers == (ModifierKeys.Control | ModifierKeys.Shift) && key is Key.Left or Key.Up or Key.Right or Key.Down;
         if (action != null && (!repeated || canRepeat)) _ui.BeginInvoke(action);
 
         if (!repeated)

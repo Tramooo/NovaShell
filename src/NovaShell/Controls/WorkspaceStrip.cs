@@ -26,7 +26,7 @@ public sealed class WorkspaceStrip : FrameworkElement
     private static DependencyProperty Render<T>(string name, T initial) => DependencyProperty.Register(
         name, typeof(T), typeof(WorkspaceStrip), new FrameworkPropertyMetadata(initial, FrameworkPropertyMetadataOptions.AffectsRender));
 
-    private WindowManager? _manager;
+    private ScreenSpace? _screen;
     private int _count = AlwaysShown;
 
     public WorkspaceStrip()
@@ -39,9 +39,9 @@ public sealed class WorkspaceStrip : FrameworkElement
         SetResourceReference(EmptyProperty, "SubtleTextBrush");
     }
 
-    public void Attach(WindowManager manager)
+    public void Attach(WindowManager manager, ScreenSpace screen)
     {
-        _manager = manager;
+        _screen = screen;
         manager.Changed += Update;
         Unloaded += (_, _) => manager.Changed -= Update; // la barra si ricrea quando cambia la cornice
         Update();
@@ -51,11 +51,11 @@ public sealed class WorkspaceStrip : FrameworkElement
     {
         _count = AlwaysShown;
         for (int i = AlwaysShown; i < WindowManager.WorkspaceCount; i++)
-            if (i == _manager!.Current || _manager.IsOccupied(i)) _count = i + 1;
+            if (i == _screen!.Current || _screen.IsOccupied(i)) _count = i + 1;
 
         InvalidateMeasure();
         InvalidateVisual();
-        BeginAnimation(PositionProperty, new DoubleAnimation(_manager!.Current, TimeSpan.FromMilliseconds(260))
+        BeginAnimation(PositionProperty, new DoubleAnimation(_screen!.Current, TimeSpan.FromMilliseconds(260))
         { EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut } });
     }
 
@@ -63,7 +63,7 @@ public sealed class WorkspaceStrip : FrameworkElement
 
     protected override void OnRender(DrawingContext dc)
     {
-        if (_manager == null) return;
+        if (_screen == null) return;
         Brush? Get(DependencyProperty p) => (Brush?)GetValue(p);
         double center = ActualWidth / 2;
         dc.DrawRoundedRectangle(Get(BackProperty), null, new Rect(0, 0, ActualWidth, ActualHeight), 14, 14);
@@ -76,8 +76,8 @@ public sealed class WorkspaceStrip : FrameworkElement
         for (int i = 0; i < _count; i++)
         {
             double middle = Pad + (i + 0.5) * Cell;
-            bool active = i == _manager.Current;
-            if (!active && !_manager.IsOccupied(i))
+            bool active = i == _screen.Current;
+            if (!active && !_screen.IsOccupied(i))
             {
                 dc.DrawEllipse(Get(EmptyProperty), null, new Point(center, middle), 2.5, 2.5);
                 continue;
@@ -89,11 +89,11 @@ public sealed class WorkspaceStrip : FrameworkElement
     }
 
     protected override void OnMouseLeftButtonUp(MouseButtonEventArgs e) =>
-        _manager?.SwitchTo(Math.Clamp((int)((e.GetPosition(this).Y - Pad) / Cell), 0, _count - 1));
+        _screen?.SwitchTo(Math.Clamp((int)((e.GetPosition(this).Y - Pad) / Cell), 0, _count - 1));
 
     protected override void OnMouseWheel(MouseWheelEventArgs e)
     {
-        _manager?.SwitchTo(_manager.Current - Math.Sign(e.Delta));
+        _screen?.SwitchTo(_screen.Current - Math.Sign(e.Delta));
         e.Handled = true;
     }
 }

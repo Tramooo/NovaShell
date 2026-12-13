@@ -32,7 +32,11 @@ public sealed class ScreenFrame
     /// <summary>I bordi hanno preso o cambiato posto.</summary>
     public event Action? LayoutChanged;
 
-    public void AttachWorkspaces(WindowManager manager) => _bar.AttachWorkspaces(manager);
+    public void AttachWorkspaces(WindowManager manager, ScreenSpace space) => _bar.AttachWorkspaces(manager, space);
+
+    public void AttachDrawers(Drawers drawers) => _bar.Drawers = drawers;
+
+    public AppBarScreen Screen { get; }
 
     public void ShowUnseen(bool unseen) => _bar.ShowUnseen(unseen);
 
@@ -50,9 +54,10 @@ public sealed class ScreenFrame
         Bottom = WindowTools.RectOf(_bottom).Top,
     };
 
-    public ScreenFrame(ShellManager shell, AppBarScreen screen)
+    public ScreenFrame(ShellManager shell, AppBarScreen screen, SystemStatus status)
     {
-        _bar = new SideBar(shell, screen);
+        Screen = screen;
+        _bar = new SideBar(shell, screen, status);
         _top = new EdgeStrip(shell, screen, AppBarEdge.Top);
         _right = new EdgeStrip(shell, screen, AppBarEdge.Right);
         _bottom = new EdgeStrip(shell, screen, AppBarEdge.Bottom);
@@ -196,6 +201,8 @@ public sealed class CornerWindow : Window
         Topmost = true;
         IsHitTestVisible = false;
         WindowStartupLocation = WindowStartupLocation.Manual;
+        // Finché non ha un posto sta fuori dallo schermo: con la misura predefinita all'avvio si vedrebbe enorme
+        (Left, Top, Width, Height) = (-32000, -32000, ScreenFrame.CornerRadius, ScreenFrame.CornerRadius);
 
         // Quadrato meno un quarto di cerchio, ruotato per ciascun angolo
         var shape = new Path

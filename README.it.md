@@ -6,7 +6,7 @@ Una shell personalizzata per Windows: sostituisce barra, menu Start e aspetto di
 È scritta in WPF su .NET 10 e usa [ManagedShell](https://github.com/cairoshell/ManagedShell)
 per le parti di basso livello: icone di sistema (tray), elenco delle finestre e spazio riservato alla barra.
 
-> **Stato**: anteprima, provata solo in una macchina virtuale.
+> **Stato**: anteprima, provata in una macchina virtuale e su un PC con due schermi.
 
 ![Tre finestre disposte a riquadri](docs/tiling.png)
 
@@ -17,7 +17,7 @@ per le parti di basso livello: icone di sistema (tray), elenco delle finestre e 
 ## Scaricarla
 
 Dalla pagina [Releases](https://github.com/Tramooo/NovaShell/releases): estrai lo zip in una cartella e apri `NovaShell.exe`.
-Serve Windows 11 a 64 bit. Non è ancora firmata: per ora provala in una macchina virtuale.
+Serve Windows 11 a 64 bit. Non è ancora firmata, quindi Smart App Control la blocca. Se puoi, provala prima in una macchina virtuale.
 
 ## Cosa cambia in Windows
 
@@ -29,7 +29,7 @@ Al primo avvio NovaShell lo spiega e chiede il consenso; prima non tocca nulla. 
 
 Uscendo (`Ctrl+Alt+Shift+Q`) rimette tutto com'era. Non si collega a internet: vedi [PRIVACY.md](PRIVACY.md).
 
-**Per disinstallarla**: Impostazioni (`Win+,`) → Sistema → *Disinstalla*, poi cancella la cartella del programma.
+**Per disinstallarla**: Impostazioni (`Win+Alt+,`) → Sistema → *Disinstalla*, poi cancella la cartella del programma.
 
 ## Cosa c'è già
 
@@ -48,13 +48,17 @@ Uscendo (`Ctrl+Alt+Shift+Q`) rimette tutto com'era. Non si collega a internet: v
   - **volume e luminosità** a destra. Mouse sul bordo destro. La luminosità compare solo se lo schermo la supporta;
   - **sessione** a sinistra: blocca, disconnetti, riavvia, spegni, impostazioni. Clic sul pulsante in basso.
 - **Italiano e inglese**: segue la lingua di Windows, oppure si sceglie in Impostazioni → Sistema.
-- **Impostazioni** (`Win+,`): colori, cornice, animazioni, tiling, pannelli e scorciatoie. Si applicano subito.
+- **Impostazioni** (`Win+Alt+,`): colori, cornice, animazioni, tiling, pannelli e scorciatoie. Si applicano subito.
   Sono salvate in `%LOCALAPPDATA%\NovaShell\impostazioni.json`.
 - **Notifiche**: avviso in alto a destra ed elenco nel pannello. Per non vedere anche gli avvisi di Windows,
   attiva lì *Non disturbare*.
 - **Tiling** come Hyprland: ogni nuova finestra divide in due quella attiva, e le altre
-  scivolano al loro posto. Vale per lo schermo principale.
-- **9 workspace**, con indicatore nella barra (clic o rotellina per cambiare).
+  scivolano al loro posto.
+- **9 workspace** per ogni schermo, con indicatore nella barra (clic o rotellina per cambiare).
+- **Più schermi**: ognuno ha barra, cornice, pannelli e workspace suoi. Se ne scolleghi uno, le sue finestre passano
+  al principale e tornano quando lo ricolleghi.
+- **Controlli di Windows** nella barra: rete, Bluetooth, volume e batteria. Clic per aprirli, clic destro per le impostazioni,
+  rotellina sul volume per regolarlo. I tasti volume della tastiera mostrano il pannello di NovaShell invece di quello di Windows. Le icone dei programmi in background sono in un gruppo a parte.
 - **Colori di Windows** presi dallo sfondo: modalità scura e colore principale. Uscendo tornano i tuoi.
 - **Launcher** dal basso (tasto `Win` oppure `Alt+Spazio`): cerca tra tutte le app installate, sia classiche sia dello Store.
   - Frecce per muoverti, `Invio` per aprire, `Esc` per chiudere.
@@ -73,23 +77,23 @@ Tiling, workspace e tasto `Win` sono attivi solo nelle modalità 2 e 3 (vedi sot
 |---|---|
 | `Win` | Launcher |
 | `Win+A` | Notifiche e controlli rapidi |
-| `Win+0` | Dashboard |
-| `Win+,` | Impostazioni di NovaShell |
-| `Win+Invio` | Terminale |
+| `Win+Alt+C` | Dashboard |
+| `Win+Alt+,` | Impostazioni di NovaShell |
+| `Win+T` | Terminale |
 | `Win+frecce` | Passa alla finestra accanto |
-| `Win+Shift+frecce` | Scambia la finestra con quella accanto |
-| `Win+Ctrl+frecce` | Ridimensiona |
+| `Win+Shift+frecce` | Scambia la finestra con quella accanto, o la porta sullo schermo accanto |
+| `Win+Ctrl+Shift+frecce` | Ridimensiona |
 | `Win+1…9` | Cambia workspace |
 | `Win+Shift+1…9` | Porta la finestra in un altro workspace |
-| `Win+F` | Ingrandisci o ripristina |
-| `Win+T` | Finestra libera, o di nuovo a riquadro |
-| `Win+Shift+T` | Sospende o riattiva il tiling |
-| `Win+Q` | Chiudi finestra |
+| `Win+Alt+Invio` | Ingrandisci o ripristina |
+| `Win+Alt+V` | Finestra libera, o di nuovo a riquadro |
+| `Win+Alt+P` | Sospende o riattiva il tiling |
+| `Win+Alt+Q` | Chiudi finestra |
 
 Tranne launcher, frecce e workspace, si cambiano tutte dalle impostazioni. `Win+L` e `Win+G` restano di Windows.
 
-Con il mouse: trascina una finestra su un'altra per scambiarle, o un bordo per ridimensionare.
-Le altre combinazioni (`Win+E`, `Win+R`, `Win+I`, …) restano quelle di Windows.
+Con il mouse: trascina una finestra su un'altra per scambiarle, su un altro schermo per portarcela, o un bordo per ridimensionare.
+Le altre combinazioni (`Win+E`, `Win+Q`, `Win+Ctrl+frecce`, …) restano quelle di Windows.
 
 Limiti:
 - le finestre dei programmi avviati come amministratore non si possono spostare, e mentre una è attiva le scorciatoie non rispondono;
@@ -180,6 +184,9 @@ Le modalità 2 e 3 valgono solo per il tuo utente, dopo esserti disconnesso e ri
 | `Services/TaskbarGuard.cs` | Ricorda e ripristina la taskbar di Windows |
 | `Tiling/WindowManager.cs` | Finestre, workspace e comandi |
 | `Tiling/WindowAnimator.cs` | Movimento animato delle finestre |
+| `Tiling/WindowSnapshot.cs` | Immagine ferma di una finestra che si stringe |
+| `Tiling/WindowStage.cs` | Copia in diretta delle finestre mentre si muovono |
+| `Services/SystemStatus.cs` | Rete, Bluetooth, volume e batteria per la barra |
 | `Tiling/TileTree.cs` | Come si divide lo spazio |
 | `Controls/WorkspaceStrip.cs` | Indicatore dei workspace |
 | `Services/Wallpaper.cs` | Legge e cambia lo sfondo di Windows |
@@ -201,7 +208,6 @@ Le modalità 2 e 3 valgono solo per il tuo utente, dopo esserti disconnesso e ri
 
 - Batteria nel pannello rapido.
 - Notifiche in modalità senza explorer: da verificare.
-- Tiling su più schermi.
 
 ## Code signing policy
 

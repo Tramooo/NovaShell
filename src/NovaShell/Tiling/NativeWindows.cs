@@ -9,7 +9,7 @@ internal static class NativeWindows
 {
     public const uint EVENT_FOREGROUND = 0x3, EVENT_MOVESIZESTART = 0xA, EVENT_MOVESIZEEND = 0xB,
                       EVENT_MINIMIZESTART = 0x16, EVENT_MINIMIZEEND = 0x17,
-                      EVENT_CREATE = 0x8000, EVENT_HIDE = 0x8003, EVENT_CLOAKED = 0x8017, EVENT_UNCLOAKED = 0x8018;
+                      EVENT_CREATE = 0x8000, EVENT_SHOW = 0x8002, EVENT_HIDE = 0x8003, EVENT_CLOAKED = 0x8017, EVENT_UNCLOAKED = 0x8018;
 
     public const int SW_HIDE = 0, SW_MAXIMIZE = 3, SW_SHOWNOACTIVATE = 4, SW_SHOWNA = 8, SW_RESTORE = 9;
 
@@ -47,6 +47,8 @@ internal static class NativeWindows
     [DllImport("user32.dll")] private static extern bool PostMessage(IntPtr hWnd, int msg, IntPtr wParam, IntPtr lParam);
     [DllImport("user32.dll")] private static extern IntPtr MonitorFromWindow(IntPtr hWnd, uint flags);
     [DllImport("user32.dll")] private static extern IntPtr MonitorFromPoint(long point, uint flags);
+    [DllImport("user32.dll")] private static extern int GetSystemMetrics(int index);
+    [DllImport("user32.dll")] private static extern bool GetWindowDisplayAffinity(IntPtr hWnd, out uint affinity);
     [DllImport("user32.dll")] private static extern bool GetMonitorInfo(IntPtr monitor, ref MonitorInfo info);
     [DllImport("user32.dll", SetLastError = true)] private static extern bool SetWindowPos(IntPtr hWnd, IntPtr after, int x, int y, int cx, int cy, uint flags);
     [DllImport("user32.dll")] private static extern uint SendInput(uint count, byte[] inputs, int size);
@@ -99,7 +101,19 @@ internal static class NativeWindows
     public static bool IsResizable(IntPtr h) =>
         (GetWindowLong(h, GWL_STYLE) & (WS_THICKFRAME | WS_MAXIMIZEBOX)) == (WS_THICKFRAME | WS_MAXIMIZEBOX);
 
-    public static bool IsOnPrimary(IntPtr h) => MonitorFromWindow(h, 2) == MonitorFromPoint(0, 1);
+    public static bool IsTopmost(IntPtr h) => (GetWindowLong(h, GWL_EXSTYLE) & 8) != 0;
+
+    public static bool IsDesktop(IntPtr h) => ClassOf(h) is "Progman" or "WorkerW";
+
+    public static IntPtr MonitorOf(IntPtr h) => MonitorFromWindow(h, 2);
+
+    public static IntPtr MonitorOfCursor()
+    {
+        var (x, y) = Cursor();
+        return MonitorFromPoint((long)y << 32 | (uint)x, 2);
+    }
+
+    public static int MonitorCount() => GetSystemMetrics(80);
 
     /// <summary>Occupa tutto lo schermo senza barra del titolo: un video, un gioco, il browser con F11.</summary>
     public static bool IsFullScreen(IntPtr h)
@@ -147,6 +161,9 @@ internal static class NativeWindows
 
     public static void SetRect(IntPtr h, PixelRect r) =>
         SetWindowPos(h, IntPtr.Zero, r.Left, r.Top, r.Width, r.Height, SWP_NOZORDER | SWP_NOACTIVATE | SWP_ASYNC);
+
+    /// <summary>Finestra che chiede di non essere ripresa: la sua copia sarebbe nera.</summary>
+    public static bool IsProtected(IntPtr h) => GetWindowDisplayAffinity(h, out uint affinity) && affinity != 0;
 
     private static int Margin(int value) => value is >= 0 and <= 30 ? value : 0;
 

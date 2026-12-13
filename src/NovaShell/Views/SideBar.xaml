@@ -4,6 +4,7 @@
         xmlns:l="clr-namespace:NovaShell.Services"
         xmlns:appbar="clr-namespace:ManagedShell.AppBar;assembly=ManagedShell.AppBar"
         xmlns:controls="clr-namespace:NovaShell.Controls"
+        xmlns:views="clr-namespace:NovaShell.Views"
         Title="NovaShell Barra"
         WindowStyle="None"
         ResizeMode="NoResize"
@@ -14,20 +15,40 @@
         FontFamily="{StaticResource UiFont}"
         Foreground="{DynamicResource TextBrush}">
 
+    <appbar:AppBarWindow.Resources>
+            <DataTemplate x:Key="TrayIcon">
+                <Border x:Name="IconBorder" Width="28" Height="28" CornerRadius="9" Margin="0,1"
+                        Background="Transparent" ToolTip="{Binding Title}"
+                        ToolTipService.Placement="Right" ToolTipService.HorizontalOffset="12"
+                        MouseDown="TrayIcon_MouseDown" MouseUp="TrayIcon_MouseUp"
+                        MouseEnter="TrayIcon_MouseEnter" MouseLeave="TrayIcon_MouseLeave"
+                        MouseMove="TrayIcon_MouseMove">
+                    <Image Source="{Binding Icon}" Width="16" Height="16"
+                           RenderOptions.BitmapScalingMode="HighQuality" />
+                </Border>
+                <DataTemplate.Triggers>
+                    <Trigger SourceName="IconBorder" Property="IsMouseOver" Value="True">
+                        <Setter TargetName="IconBorder" Property="Background" Value="{DynamicResource HoverBrush}" />
+                    </Trigger>
+                </DataTemplate.Triggers>
+            </DataTemplate>
+    </appbar:AppBarWindow.Resources>
+
     <DockPanel Margin="0,12" LastChildFill="True">
 
         <!-- In alto: launcher -->
         <Button DockPanel.Dock="Top" Style="{StaticResource BarButton}" HorizontalAlignment="Center"
                 Background="{DynamicResource ContainerBrush}"
                 Click="LauncherButton_Click" ToolTip="{l:Loc 'Cerca un\'app (Win)', 'Search apps (Win)'}">
-            <Path Data="M0,-9 C1.2,-2.4 2.4,-1.2 9,0 C2.4,1.2 1.2,2.4 0,9 C-1.2,2.4 -2.4,1.2 -9,0 C-2.4,-1.2 -1.2,-2.4 0,-9 Z"
+            <!-- Simbolo di NovaShell: due finestre e una nova. Lo stesso disegno è in NovaShell.ico -->
+            <Path Data="M5,2 H8 A3,3 0 0 1 11,5 V19 A3,3 0 0 1 8,22 H5 A3,3 0 0 1 2,19 V5 A3,3 0 0 1 5,2 Z M16,13 H19 A3,3 0 0 1 22,16 V19 A3,3 0 0 1 19,22 H16 A3,3 0 0 1 13,19 V16 A3,3 0 0 1 16,13 Z M22,6.5 A4.5,4.5 0 1 1 13,6.5 A4.5,4.5 0 1 1 22,6.5 Z"
                   Fill="{DynamicResource AccentBrush}" Width="18" Height="18" Stretch="Fill" />
         </Button>
 
         <controls:WorkspaceStrip x:Name="Workspaces" DockPanel.Dock="Top" HorizontalAlignment="Center" Margin="0,8,0,0"
                                  Visibility="Collapsed" />
 
-        <!-- In basso: sessione, orologio, icone di sistema -->
+        <!-- In basso: sessione, orologio, controlli di Windows, programmi in background -->
         <Button x:Name="PowerButton" DockPanel.Dock="Bottom" Style="{StaticResource BarButton}" HorizontalAlignment="Center"
                 Margin="0,8,0,0" Click="PowerButton_Click" ToolTip="{l:Loc 'Sessione', 'Session'}">
             <TextBlock Text="&#xE7E8;" FontFamily="{StaticResource IconFont}" FontSize="15"
@@ -57,28 +78,19 @@
             </StackPanel>
         </Border>
 
+        <!-- Controlli di Windows -->
         <Border DockPanel.Dock="Bottom" Background="{DynamicResource ContainerBrush}" CornerRadius="14"
-                Width="36" Margin="0,8,0,0">
-            <ItemsControl x:Name="TrayList" Margin="0,4">
-                <ItemsControl.ItemTemplate>
-                    <DataTemplate>
-                        <Border x:Name="IconBorder" Width="28" Height="28" CornerRadius="9" Margin="0,1"
-                                Background="Transparent" ToolTip="{Binding Title}"
-                                ToolTipService.Placement="Right" ToolTipService.HorizontalOffset="12"
-                                MouseDown="TrayIcon_MouseDown" MouseUp="TrayIcon_MouseUp"
-                                MouseEnter="TrayIcon_MouseEnter" MouseLeave="TrayIcon_MouseLeave"
-                                MouseMove="TrayIcon_MouseMove">
-                            <Image Source="{Binding Icon}" Width="16" Height="16"
-                                   RenderOptions.BitmapScalingMode="HighQuality" />
-                        </Border>
-                        <DataTemplate.Triggers>
-                            <Trigger SourceName="IconBorder" Property="IsMouseOver" Value="True">
-                                <Setter TargetName="IconBorder" Property="Background" Value="{DynamicResource HoverBrush}" />
-                            </Trigger>
-                        </DataTemplate.Triggers>
-                    </DataTemplate>
-                </ItemsControl.ItemTemplate>
-            </ItemsControl>
+                Width="36" Margin="0,8,0,0" Padding="0,4">
+            <StackPanel>
+                <views:StatusStrip x:Name="Status" HorizontalAlignment="Center" />
+                <ItemsControl x:Name="WindowsIcons" ItemTemplate="{StaticResource TrayIcon}" Focusable="False" />
+            </StackPanel>
+        </Border>
+
+        <!-- Programmi aperti in background -->
+        <Border x:Name="AppsPill" DockPanel.Dock="Bottom" BorderBrush="{DynamicResource OutlineBrush}" BorderThickness="1" CornerRadius="14"
+                Width="36" Margin="0,8,0,0" Padding="0,3" Visibility="Collapsed">
+            <ItemsControl x:Name="AppIcons" ItemTemplate="{StaticResource TrayIcon}" Focusable="False" />
         </Border>
 
         <!-- Al centro: finestre aperte -->

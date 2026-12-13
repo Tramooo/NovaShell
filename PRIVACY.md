@@ -11,7 +11,8 @@ This data stays on your PC:
   Turn it off in Settings → Panels.
 - **Media being played**: title, artist and cover, read from Windows for the dashboard. In memory only.
 - **Open windows and installed apps**: needed by the bar, tiling and launcher.
-- **Win key**: NovaShell intercepts the keyboard to recognise shortcuts with Win. It does not record what you type.
+- **Images of your windows**: while windows move, NovaShell shows a copy of them. In memory only, for less than a second.
+- **Win and volume keys**: NovaShell intercepts the keyboard to recognise them. It does not record what you type.
 - **Files in `%LOCALAPPDATA%\NovaShell`**: settings, error log and what is needed to put Windows back as it was.
   The *Uninstall* button deletes them.
 
@@ -26,7 +27,8 @@ Questi dati restano sul tuo PC:
   Si disattiva in Impostazioni → Pannelli.
 - **Musica in riproduzione**: titolo, artista e copertina, letti da Windows per la dashboard. Solo in memoria.
 - **Finestre aperte e app installate**: servono a barra, tiling e launcher.
-- **Tasto Win**: NovaShell intercetta la tastiera per riconoscere le combinazioni con Win. Non registra ciò che scrivi.
+- **Immagini delle finestre**: mentre le finestre si muovono NovaShell ne mostra una copia. Solo in memoria, per meno di un secondo.
+- **Tasto Win e tasti volume**: NovaShell intercetta la tastiera per riconoscerli. Non registra ciò che scrivi.
 - **File in `%LOCALAPPDATA%\NovaShell`**: impostazioni, log degli errori e quanto serve a rimettere Windows com'era.
   Il pulsante *Disinstalla* li cancella.
 

@@ -180,8 +180,8 @@ public sealed class SettingsWindow : Window
         Section(Lang.T("Fisse", "Fixed"));
         Fixed("Launcher", "Win");
         Fixed(Lang.T("Passa alla finestra accanto", "Move to the next window"), Lang.T("Win + frecce", "Win + arrows"));
-        Fixed(Lang.T("Scambia con la finestra accanto", "Swap with the next window"), Lang.T("Win + Shift + frecce", "Win + Shift + arrows"));
-        Fixed(Lang.T("Ridimensiona", "Resize"), Lang.T("Win + Ctrl + frecce", "Win + Ctrl + arrows"));
+        Fixed(Lang.T("Scambia con la finestra accanto o portala sull'altro schermo", "Swap with the next window, or send it to the other screen"), Lang.T("Win + Shift + frecce", "Win + Shift + arrows"));
+        Fixed(Lang.T("Ridimensiona", "Resize"), Lang.T("Win + Ctrl + Shift + frecce", "Win + Ctrl + Shift + arrows"));
         Fixed(Lang.T("Cambia workspace", "Switch workspace"), "Win + 1…9");
         Fixed(Lang.T("Porta la finestra in un workspace", "Move the window to a workspace"), "Win + Shift + 1…9");
         Fixed(Lang.T("Chiudi NovaShell", "Close NovaShell"), "Ctrl + Alt + Shift + Q");

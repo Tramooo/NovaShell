@@ -146,6 +146,15 @@ public sealed class Drawer : Window
         _hoverTimer.Start();
     }
 
+    /// <summary>Apre senza togliere il focus e si chiude da solo, come un indicatore. Ogni chiamata lo tiene aperto ancora.</summary>
+    public void OpenBriefly()
+    {
+        if (IsOpen && !_hoverTimer.IsEnabled) return; // aperto apposta: resta com'è
+        Reveal();
+        _ticksOutside = -12; // circa un secondo e mezzo, poi si chiude se il mouse non c'è sopra
+        _hoverTimer.Start();
+    }
+
     /// <summary>Apre senza togliere il focus; decide il contenuto quando chiudersi.</summary>
     public void OpenPassive() => Reveal();
 
@@ -221,7 +230,7 @@ public sealed class Drawer : Window
                       && p.X >= rect.Left - margin && p.X <= rect.Right + margin
                       && p.Y >= rect.Top - margin && p.Y <= rect.Bottom + margin;
 
-        _ticksOutside = inside || Mouse.LeftButton == MouseButtonState.Pressed ? 0 : _ticksOutside + 1;
+        _ticksOutside = (inside && _ticksOutside >= 0) || Mouse.LeftButton == MouseButtonState.Pressed ? 0 : _ticksOutside + 1;
         if (_ticksOutside >= 3) CloseDrawer();
     }
 }

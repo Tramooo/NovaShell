@@ -22,17 +22,18 @@ public partial class App : Application
     private static Mutex? _singleInstance;
 
     private ShellManager? _shellManager;
-    private ScreenFrame? _frame;
+    private readonly List<(ScreenFrame frame, Drawers drawers, ScreenSpace? space)> _surfaces = new(); // una per schermo, la principale per prima
+    private string _screens = "";
+    private SystemStatus? _status;
     private WindowManager? _windows;
     private NotificationService? _notifications;
     private SettingsWindow? _settings;
-    private DispatcherTimer? _colorTimer, _frameTimer;
+    private DispatcherTimer? _colorTimer, _frameTimer, _screenTimer;
     private (string colors, string frame, bool icons) _applied;
     /// <summary>NovaShell è al posto della taskbar, non accanto: gestisce finestre, tasto Win e colori di Windows.</summary>
     private bool _replacesTaskbar;
     private WallpaperService? _wallpaper;
     private readonly List<WallpaperWindow> _wallpaperWindows = new();
-    private Drawers? _drawers;
     private HotkeyService? _hotkeys;
     private WinKeyService? _winKey;
     private bool _started;
@@ -111,6 +112,7 @@ public partial class App : Application
         }
 
         var config = ShellManager.DefaultShellConfig;
+        config.MultiMonAwareTasksService = true;
         _shellManager = new ShellManager(config);
 
         if (hideExplorerTaskbar)
@@ -122,16 +124,17 @@ public partial class App : Application
         _replacesTaskbar = IsShellMode || hideExplorerTaskbar;
         Theme.SyncWindows = _replacesTaskbar && Config.Current.SyncWindows;
         if (Theme.SyncWindows) _wallpaper.ReapplyColors();
-        if (IsShellMode)
-        {
-            ShowWallpaper();
-            SystemEvents.DisplaySettingsChanged += OnDisplayChanged;
-        }
+        if (IsShellMode) ShowWallpaper();
+        SystemEvents.DisplaySettingsChanged += OnDisplayChanged;
 
         _notifications = new NotificationService();
-        _notifications.Changed += () => _frame?.ShowUnseen(_notifications.HasUnseen);
+        _notifications.Changed += () =>
+        {
+            foreach (var (frame, _, _) in _surfaces) frame.ShowUnseen(_notifications.HasUnseen);
+        };
+        _status = new SystemStatus();
         if (_replacesTaskbar) _windows = new WindowManager();
-        BuildFrame();
+        BuildFrames();
         if (Config.Current.HideDesktopIcons) DesktopIcons.Show(false);
         _started = true;
 
@@ -146,7 +149,7 @@ public partial class App : Application
         if (_replacesTaskbar)
         {
             // Senza la taskbar il menu Start è fuori posto: il tasto Win apre il launcher
-            _winKey = new WinKeyService(_hotkeys, ToggleLauncher, BuildShortcuts());
+            _winKey = new WinKeyService(_hotkeys, ToggleLauncher, BuildShortcuts()) { VolumeKey = OnVolumeKey };
         }
 
         if (IsShellMode)
@@ -159,18 +162,54 @@ public partial class App : Application
         Config.Changed += ApplySettings;
     }
 
-    private void BuildFrame()
+    private static List<AppBarScreen> AllScreens() => AppBarScreen.FromAllScreens().OrderByDescending(s => s.Primary).ToList();
+
+    private static string Describe(IEnumerable<AppBarScreen> screens) =>
+        string.Join(" | ", screens.Select(s => $"{s.DeviceName} {s.HMonitor} {s.Bounds} {s.Primary}"));
+
+    /// <summary>Barra, cornice e pannelli su ogni schermo.</summary>
+    private void BuildFrames()
     {
-        var frame = new ScreenFrame(_shellManager!, AppBarScreen.FromPrimaryScreen());
-        _frame = frame;
-        if (_windows != null)
+        CloseFrames();
+        var screens = AllScreens();
+        _screens = Describe(screens);
+        var spaces = _windows?.SetScreens(screens.Select(s => (s.DeviceName, s.HMonitor)));
+        for (int i = 0; i < screens.Count; i++)
         {
-            frame.AttachWorkspaces(_windows);
-            frame.LayoutChanged += () => _windows?.SetArea(frame.InnerBounds, frame.Scale);
+            var frame = new ScreenFrame(_shellManager!, screens[i], _status!);
+            var space = spaces?[i];
+            if (space != null)
+            {
+                frame.AttachWorkspaces(_windows!, space);
+                frame.LayoutChanged += () => _windows?.SetArea(space, frame.InnerBounds, frame.Scale);
+            }
+            frame.Show();
+            frame.ShowUnseen(_notifications!.HasUnseen);
+            var drawers = new Drawers(frame, _notifications);
+            frame.AttachDrawers(drawers);
+            _surfaces.Add((frame, drawers, space));
         }
-        frame.Show();
-        frame.ShowUnseen(_notifications!.HasUnseen);
-        _drawers = new Drawers(frame, _notifications);
+    }
+
+    private void CloseFrames()
+    {
+        foreach (var (frame, drawers, _) in _surfaces)
+        {
+            drawers.Close();
+            frame.Close();
+        }
+        _surfaces.Clear();
+    }
+
+    /// <summary>I pannelli dello schermo in uso.</summary>
+    private Drawers? ActiveDrawers
+    {
+        get
+        {
+            if (_surfaces.Count == 0) return null;
+            var active = _windows?.ActiveScreen;
+            return (_surfaces.FirstOrDefault(s => s.space == active).drawers) ?? _surfaces[0].drawers;
+        }
     }
 
     // ---------- Impostazioni ----------
@@ -194,9 +233,7 @@ public partial class App : Application
         if (now.frame != _applied.frame) Delay(ref _frameTimer, 250, () =>
         {
             // Barra e bordi riservano spazio a Windows: con misure nuove conviene ricrearli
-            _drawers?.Close();
-            _frame?.Close();
-            if (_shellManager != null) BuildFrame();
+            if (_shellManager != null) BuildFrames();
             if (_settings != null) NativeWindows.Focus(WindowTools.HandleOf(_settings)); // la cornice nuova le toglie il focus
             if (IsShellMode && _wallpaper != null) ShowWallpaper(); // ha un menu, da rifare se cambia la lingua
         });
@@ -245,6 +282,14 @@ public partial class App : Application
         NativeWindows.Focus(WindowTools.HandleOf(_settings));
     }
 
+    /// <summary>Al posto dell'indicatore di Windows si apre il pannello del volume, con gli stessi passi da 2%.</summary>
+    private void OnVolumeKey(int direction)
+    {
+        if (direction == 0) _status?.ToggleMute();
+        else _status?.ChangeVolume(direction * 0.02);
+        ActiveDrawers?.ShowLevels();
+    }
+
     private static void OpenTerminal()
     {
         try
@@ -274,7 +319,7 @@ public partial class App : Application
     /// <summary>Combinazioni con il tasto Win, sul modello di Hyprland.</summary>
     private Dictionary<(ModifierKeys, Key), Action> BuildShortcuts()
     {
-        const ModifierKeys none = ModifierKeys.None, shift = ModifierKeys.Shift, ctrl = ModifierKeys.Control;
+        const ModifierKeys none = ModifierKeys.None, shift = ModifierKeys.Shift;
         var windows = _windows!;
         var keys = new Dictionary<(ModifierKeys, Key), Action>();
         foreach (var action in ShellAction.All)
@@ -299,7 +344,8 @@ public partial class App : Application
         {
             keys[(none, key)] = () => windows.MoveFocus(direction);
             keys[(shift, key)] = () => windows.MoveWindow(direction);
-            keys[(ctrl, key)] = () => windows.Resize(direction);
+            // Win+Ctrl+frecce resta a Windows: cambia desktop virtuale
+            keys[(ModifierKeys.Control | shift, key)] = () => windows.Resize(direction);
         }
         for (int i = 0; i < WindowManager.WorkspaceCount; i++)
         {
@@ -310,10 +356,10 @@ public partial class App : Application
         return keys;
     }
 
-    public void ToggleLauncher() => _drawers?.ToggleLauncher();
-    public void ToggleDashboard() => _drawers?.ToggleDashboard();
-    public void ToggleQuick() => _drawers?.ToggleQuick();
-    public void ToggleSession() => _drawers?.ToggleSession();
+    public void ToggleLauncher() => ActiveDrawers?.ToggleLauncher();
+    public void ToggleDashboard() => ActiveDrawers?.ToggleDashboard();
+    public void ToggleQuick() => ActiveDrawers?.ToggleQuick();
+    public void ToggleSession() => ActiveDrawers?.ToggleSession();
 
     public void ChooseWallpaper() => _wallpaper?.Choose();
 
@@ -334,10 +380,13 @@ public partial class App : Application
         _wallpaperWindows.Clear();
     }
 
-    private void OnDisplayChanged(object? sender, EventArgs e) => Dispatcher.BeginInvoke(() =>
+    /// <summary>Schermo collegato, scollegato o con una risoluzione nuova. Windows ci mette un po' e avvisa più volte.</summary>
+    private void OnDisplayChanged(object? sender, EventArgs e) => Dispatcher.BeginInvoke(() => Delay(ref _screenTimer, 1200, () =>
     {
-        if (_wallpaper != null) ShowWallpaper();
-    });
+        if (_shellManager == null || AllScreens() is not { Count: > 0 } screens || Describe(screens) == _screens) return;
+        BuildFrames();
+        if (IsShellMode && _wallpaper != null) ShowWallpaper();
+    }));
 
     private void ShowExplorerTaskbar()
     {
@@ -360,6 +409,7 @@ public partial class App : Application
         _settings?.Close();
         _colorTimer?.Stop();
         _frameTimer?.Stop();
+        _screenTimer?.Stop();
         _notifications?.Dispose();
         if (Config.Current.HideDesktopIcons) DesktopIcons.Show(true);
 
@@ -371,10 +421,8 @@ public partial class App : Application
         SystemEvents.DisplaySettingsChanged -= OnDisplayChanged;
         _windows?.Dispose();
         _windows = null;
-        _drawers?.Close();
-        _drawers = null;
-        _frame?.Close();
-        _frame = null;
+        CloseFrames();
+        _status?.Dispose();
         CloseWallpaper();
         _wallpaper?.Dispose();
         _wallpaper = null;

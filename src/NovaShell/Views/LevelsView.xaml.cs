@@ -2,6 +2,7 @@ using System.Globalization;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Threading;
+using ManagedShell.AppBar;
 using NovaShell.Services;
 
 namespace NovaShell.Views;
@@ -12,7 +13,7 @@ public partial class LevelsView : UserControl, IDrawerContent
     public const double Length = 280, DepthOne = 72, DepthTwo = 124;
 
     private readonly AudioService _audio = new();
-    private readonly BrightnessService _brightness = new();
+    private readonly BrightnessService _brightness;
     private readonly DispatcherTimer _timer;
     private bool _muted;
 
@@ -21,8 +22,9 @@ public partial class LevelsView : UserControl, IDrawerContent
     /// <summary>Lo schermo permette di regolare la luminosità: serve spazio per il secondo cursore.</summary>
     public event Action? BrightnessFound;
 
-    public LevelsView()
+    public LevelsView(AppBarScreen screen)
     {
+        _brightness = new BrightnessService(screen.HMonitor, screen.Primary);
         InitializeComponent();
         VolumeSlider.Changed += level =>
         {
@@ -51,7 +53,7 @@ public partial class LevelsView : UserControl, IDrawerContent
 
     public void OnClosed() => _timer.Stop();
 
-    private void RefreshVolume()
+    public void RefreshVolume()
     {
         var state = _audio.Read();
         VolumeSlider.IsEnabled = MuteButton.IsEnabled = state != null;
