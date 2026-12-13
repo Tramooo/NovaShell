@@ -52,7 +52,7 @@ Uscendo (`Ctrl+Alt+Shift+Q`) rimette tutto com'era. Non si collega a internet: v
   - icone di sistema funzionanti;
   - pulsante di sessione.
 - **Pannelli animati** che escono dalla cornice. Si chiudono con `Esc`, cliccando altrove o allontanando il mouse:
-  - **dashboard** in alto: calendario, musica, CPU, RAM e disco. Mouse sul bordo alto o clic sull'orologio;
+  - **dashboard** in alto: calendario, musica con le barre che la seguono, CPU, RAM e disco. Mouse sul bordo alto o clic sull'orologio;
   - **notifiche e controlli rapidi** a destra: Wi-Fi, Bluetooth, avvisi, tiling. `Win+A` o clic sulla campanella;
   - **volume e luminosità** a destra. Mouse sul bordo destro. La luminosità compare solo se lo schermo la supporta;
   - **sessione** a sinistra: blocca, disconnetti, riavvia, spegni, impostazioni. Clic sul pulsante in basso.
@@ -93,6 +93,7 @@ Tiling, workspace e tasto `Win` sono attivi solo nelle modalità 2 e 3 (vedi sot
 | `Win+Alt+C` | Dashboard |
 | `Win+Alt+,` | Impostazioni di NovaShell |
 | `Win+T` | Terminale |
+| `Win+B` | Browser predefinito |
 | `Win+frecce` | Passa alla finestra accanto |
 | `Win+Shift+frecce` | Scambia la finestra con quella accanto, o la porta sullo schermo accanto |
 | `Win+Ctrl+Shift+frecce` | Ridimensiona |

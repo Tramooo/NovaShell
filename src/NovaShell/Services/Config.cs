@@ -63,6 +63,8 @@ public sealed class Config
     // Pannelli
     public bool HoverTop { get; set; } = true;
     public bool HoverRight { get; set; } = true;
+    /// <summary>Barre che seguono la musica, attorno alla copertina nella dashboard.</summary>
+    public bool MusicBars { get; set; } = true;
     public bool Notifications { get; set; } = true;
     public bool Banners { get; set; } = true;
 

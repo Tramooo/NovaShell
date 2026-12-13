@@ -10,17 +10,17 @@ public sealed class AudioService
     // L'ordine dei metodi deve seguire quello delle interfacce COM: quelli non usati sono segnaposto
 
     [ComImport, Guid("BCDE0395-E52F-467C-8E3D-C4579291692E")]
-    private class DeviceEnumerator;
+    internal class DeviceEnumerator;
 
     [ComImport, Guid("A95664D2-9614-4F35-A746-DE8DB63617E6"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
-    private interface IDeviceEnumerator
+    internal interface IDeviceEnumerator
     {
         [PreserveSig] int EnumAudioEndpoints(int flow, int states, out IDeviceCollection devices);
         [PreserveSig] int GetDefaultAudioEndpoint(int flow, int role, out IDevice device);
     }
 
     [ComImport, Guid("D666063F-1587-4E43-81F1-B948E807363F"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
-    private interface IDevice
+    internal interface IDevice
     {
         [PreserveSig]
         int Activate(ref Guid id, int context, IntPtr parameters, [MarshalAs(UnmanagedType.IUnknown)] out object instance);
@@ -29,20 +29,20 @@ public sealed class AudioService
     }
 
     [ComImport, Guid("0BD7A1BE-7A1A-44DB-8397-CC5392387B5E"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
-    private interface IDeviceCollection
+    internal interface IDeviceCollection
     {
         [PreserveSig] int GetCount(out int count);
         [PreserveSig] int Item(int index, out IDevice device);
     }
 
     [StructLayout(LayoutKind.Sequential)]
-    private struct PropertyKey { public Guid Group; public int Id; }
+    internal struct PropertyKey { public Guid Group; public int Id; }
 
     [StructLayout(LayoutKind.Sequential)]
-    private struct PropertyValue { public ushort Type, R1, R2, R3; public IntPtr Value, Extra; }
+    internal struct PropertyValue { public ushort Type, R1, R2, R3; public IntPtr Value, Extra; }
 
     [ComImport, Guid("886D8EEB-8CF2-4446-8D02-CDBA1DBDCF99"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
-    private interface IPropertyStore
+    internal interface IPropertyStore
     {
         void GetCount();
         void GetAt();
@@ -90,7 +90,7 @@ public sealed class AudioService
         void GetMute([MarshalAs(UnmanagedType.Bool)] out bool mute);
     }
 
-    private const int Render = 0, Multimedia = 1, ClsCtxAll = 23;
+    internal const int Render = 0, Multimedia = 1, ClsCtxAll = 23;
 
     private IEndpointVolume? _endpoint;
 

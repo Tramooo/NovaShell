@@ -18,6 +18,7 @@ public sealed class ManagedWindow(IntPtr handle)
     /// <summary>Finestre di dialogo nascoste insieme a questa.</summary>
     public readonly List<IntPtr> HiddenDialogs = new();
     /// <summary>Quando NovaShell l'ha mostrata o nascosta: Windows lo fa con un po' di ritardo.</summary>
+    public string? Reappearance; // com'era quando è tornata in vista, per il registro
     public long ChangedAt;
     /// <summary>Bordo invisibile intorno alla finestra: si può misurare solo mentre è in vista.</summary>
     public WindowTools.PixelRect Margins;
@@ -80,6 +81,8 @@ public sealed class WindowManager : IDisposable
     private readonly WindowAnimator _animator = new();
     private readonly WorkspaceSlider _slider = new();
     private Slide? _slide;
+    private const int LongestLaunch = 15000; // ms per aprirsi, anche a freddo
+    private (string app, IntPtr from, long until)? _awaited;
     private long _shownAt; // ultima volta che è riapparso un workspace
     private ScreenSpace? _swiped; // schermo su cui si sta trascinando con il mouse
     private bool _dragging;
@@ -347,6 +350,9 @@ public sealed class WindowManager : IDisposable
                 if (minimized && !settled) continue;
                 bool maximized = IsZoomed(h);
                 if (minimized == window.IsMinimized && maximized == window.IsMaximized) continue;
+                // Difetto raro, visto una volta col Terminale: qualche dato per trovarne la causa
+                if (minimized && !window.IsMinimized && window.Reappearance is { } how && now - window.ChangedAt < 3000)
+                    App.Log($"{AppOf(h)} è a icona {now - window.ChangedAt} ms dopo essere tornata nel workspace ({how})");
                 (window.IsMinimized, window.IsMaximized) = (minimized, maximized);
                 changed = true;
             }
@@ -428,6 +434,20 @@ public sealed class WindowManager : IDisposable
         return ScreenAt(monitor);
     }
 
+    /// <summary>
+    /// Una scorciatoia ha avviato un programma: la sua finestra va attivata appena compare. Windows da solo non lo fa,
+    /// perché l'ha avviato NovaShell e non la finestra in uso.
+    /// </summary>
+    public void Await(string app) => _awaited = (app, WindowTools.GetForegroundWindow(), Environment.TickCount64 + LongestLaunch);
+
+    private void FocusAwaited(IntPtr h)
+    {
+        if (_awaited is not { } awaited || !AppOf(h).Equals(awaited.app, StringComparison.OrdinalIgnoreCase)) return;
+        _awaited = null;
+        // Se intanto è stata attivata un'altra finestra non le si toglie il posto
+        if (Environment.TickCount64 < awaited.until && WindowTools.GetForegroundWindow() == awaited.from) Focus(h);
+    }
+
     private void Add(IntPtr h, ScreenSpace screen)
     {
         var rule = RuleFor(h);
@@ -443,6 +463,7 @@ public sealed class WindowManager : IDisposable
         _windows[h] = window;
         if (IsResizable(h) && rule?.Floating != true) InsertTile(window);
         if (moved && !window.IsMinimized && (!IsTiling || screen.Trees[workspace].Find(window) == null)) Center(window);
+        FocusAwaited(h);
         if (h == WindowTools.GetForegroundWindow()) OnForeground(h);
         if (workspace != screen.Current) SendAway(window, opening);
 
@@ -897,6 +918,8 @@ public sealed class WindowManager : IDisposable
 
     private static void SetShown(ManagedWindow window, bool shown)
     {
+        window.Reappearance = shown && !window.IsMinimized
+            ? $"nascosta per {Environment.TickCount64 - window.ChangedAt} ms, già a icona: {IsIconic(window.Handle)}" : null;
         window.ChangedAt = Environment.TickCount64;
         window.IsShown = shown;
         if (shown)

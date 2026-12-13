@@ -294,15 +294,18 @@ public partial class App : Application
         ActiveDrawers?.ShowLevels();
     }
 
-    private static void OpenTerminal()
+    /// <summary>Restituisce il nome del processo che avrà la finestra.</summary>
+    private static string OpenTerminal()
     {
         try
         {
             Process.Start(new ProcessStartInfo("wt.exe") { UseShellExecute = true });
+            return "WindowsTerminal";
         }
         catch (System.ComponentModel.Win32Exception)
         {
             Process.Start(new ProcessStartInfo("powershell.exe") { UseShellExecute = true }); // Terminale di Windows non installato
+            return "powershell";
         }
     }
 
@@ -335,7 +338,8 @@ public partial class App : Application
                 "quick" => ToggleQuick,
                 "session" => ToggleSession,
                 "settings" => ShowSettings,
-                "terminal" => OpenTerminal,
+                "terminal" => () => windows.Await(OpenTerminal()),
+                "browser" => () => { if (Browser.Open() is { } app) windows.Await(app); },
                 "close" => windows.CloseActive,
                 "maximize" => windows.ToggleMaximize,
                 "float" => windows.ToggleFloating,

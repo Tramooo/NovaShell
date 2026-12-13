@@ -277,6 +277,9 @@ public sealed class SettingsWindow : Window
         Switch(Lang.T("Dashboard dal bordo in alto", "Dashboard from the top edge"), null, c.HoverTop, v => Config.Set(x => x.HoverTop = v));
         Switch(Lang.T("Volume dal bordo destro", "Volume from the right edge"), null, c.HoverRight, v => Config.Set(x => x.HoverRight = v));
 
+        Section("Dashboard");
+        Switch(Lang.T("Barre della musica", "Music bars"), Lang.T("Attorno alla copertina. L'audio si legge solo mentre si vedono, e non viene registrato", "Around the cover. Audio is read only while they are visible, and is never recorded"), c.MusicBars, v => Config.Set(x => x.MusicBars = v));
+
         Section(Lang.T("Notifiche", "Notifications"));
         Switch(Lang.T("Leggi le notifiche di Windows", "Read Windows notifications"), Lang.T("Restano sul tuo PC", "They stay on your PC"), c.Notifications, v => Config.Set(x => x.Notifications = v));
         Switch(Lang.T("Avvisi di NovaShell", "NovaShell banners"), Lang.T("Compaiono in alto a destra, nello stile della shell", "Shown at the top right, in the style of the shell"), c.Banners, v => Config.Set(x => x.Banners = v));

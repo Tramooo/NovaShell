@@ -15,9 +15,10 @@ public partial class DashboardView : UserControl, IDrawerContent
 
     private readonly MediaService _media = new();
     private readonly SystemStats _stats = new();
+    private readonly SoundSpectrum _spectrum = new();
     private readonly DispatcherTimer _timer;
     private DateTime _month;
-    private bool _readingMedia;
+    private bool _readingMedia, _open;
 
     public event Action? CloseRequested { add { } remove { } }
 
@@ -31,6 +32,9 @@ public partial class DashboardView : UserControl, IDrawerContent
 
     public void OnOpened()
     {
+        _open = true;
+        Config.Changed += ShapeCover;
+        ShapeCover();
         _month = new DateTime(DateTime.Today.Year, DateTime.Today.Month, 1);
         BuildMonth();
         _stats.Cpu(); // punto di partenza: la prima lettura utile arriva al giro dopo
@@ -39,7 +43,13 @@ public partial class DashboardView : UserControl, IDrawerContent
         _timer.Start();
     }
 
-    public void OnClosed() => _timer.Stop();
+    public void OnClosed()
+    {
+        _open = false;
+        Config.Changed -= ShapeCover;
+        _timer.Stop();
+        FollowSound(false);
+    }
 
     private void Refresh(bool first = false)
     {
@@ -131,6 +141,7 @@ public partial class DashboardView : UserControl, IDrawerContent
 
         Media.Visibility = info != null ? Visibility.Visible : Visibility.Collapsed;
         NoMedia.Visibility = info == null ? Visibility.Visible : Visibility.Collapsed;
+        FollowSound(info is { IsPlaying: true });
         if (info == null) return;
 
         SongTitle.Text = info.Title;
@@ -142,6 +153,36 @@ public partial class DashboardView : UserControl, IDrawerContent
         // Le dirette non hanno una durata
         ProgressTrack.Visibility = info.Duration > TimeSpan.Zero ? Visibility.Visible : Visibility.Hidden;
         if (info.Duration > TimeSpan.Zero) ProgressFill.Width = ProgressTrack.ActualWidth * (info.Position / info.Duration);
+    }
+
+    /// <summary>L'audio si legge solo con la dashboard aperta e un brano in riproduzione.</summary>
+    private void FollowSound(bool playing)
+    {
+        if (playing && _open && Config.Current.MusicBars)
+        {
+            _spectrum.Start();
+            Sound.Start(SoundSpectrum.Bands, _spectrum.Read);
+        }
+        else
+        {
+            Sound.Stop();
+            _spectrum.Stop();
+        }
+    }
+
+    /// <summary>Tonda e più piccola quando ha le barre attorno.</summary>
+    private void ShapeCover()
+    {
+        bool bars = Config.Current.MusicBars;
+        double size = bars ? 92 : 110;
+        Sound.Inner = size / 2 + 6;
+        Sound.Visibility = bars ? Visibility.Visible : Visibility.Collapsed;
+        foreach (var cover in new[] { Cover, NoCover })
+        {
+            (cover.Width, cover.Height) = (size, size);
+            cover.CornerRadius = new CornerRadius(bars ? size / 2 : 16);
+        }
+        if (!bars) FollowSound(false);
     }
 
     private async void Play_Click(object sender, RoutedEventArgs e)

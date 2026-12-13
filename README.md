@@ -40,7 +40,7 @@ Exiting (`Ctrl+Alt+Shift+Q`) puts everything back. It never goes online: see [PR
 ## Features
 
 - **Side bar** with workspaces, open windows, system tray and clock, inside a rounded frame around the screen.
-- **Panels** that slide out of the frame: dashboard (calendar, media, CPU, RAM, disk), quick controls and notifications,
+- **Panels** that slide out of the frame: dashboard (calendar, media with bars that follow the music, CPU, RAM, disk), quick controls and notifications,
   volume and brightness, session.
 - **Launcher** for classic and Store apps. Type `>wallpaper` to browse wallpapers: NovaShell tries on their colours as you move with the arrows,
   `Enter` confirms, `Esc` cancels. Pictures come from `Pictures\Wallpapers` and from Windows, or from a folder you choose in Settings.
@@ -64,6 +64,7 @@ Exiting (`Ctrl+Alt+Shift+Q`) puts everything back. It never goes online: see [PR
 | `Win+Alt+C` | Dashboard |
 | `Win+Alt+,` | NovaShell settings |
 | `Win+T` | Terminal |
+| `Win+B` | Default browser |
 | `Win+arrows` | Move to the next window |
 | `Win+Shift+arrows` | Swap with the next window, or send it to the next screen |
 | `Win+Ctrl+Shift+arrows` | Resize |

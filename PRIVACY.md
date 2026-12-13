@@ -10,6 +10,8 @@ This data stays on your PC:
 - **Notifications**: if you agree, NovaShell reads them from the Windows notification center to show them. Kept in memory only.
   Turn it off in Settings → Panels.
 - **Media being played**: title, artist and cover, read from Windows for the dashboard. In memory only.
+- **Sound coming out of the PC**: while the dashboard is open and something is playing, NovaShell measures how loud low and high sounds are,
+  to move the bars around the cover. It never uses the microphone, and records nothing. Turn it off in Settings → Panels.
 - **Open windows and installed apps**: needed by the bar, tiling and launcher.
 - **Images of your windows**: while windows move, NovaShell shows a copy of them. In memory only, for less than a second.
 - **Network, Bluetooth and audio**: network name, local address, traffic speed, names of paired devices and audio outputs, read from Windows
@@ -29,6 +31,8 @@ Questi dati restano sul tuo PC:
 - **Notifiche**: se lo consenti, NovaShell legge quelle del centro notifiche di Windows per mostrarle. Le tiene solo in memoria.
   Si disattiva in Impostazioni → Pannelli.
 - **Musica in riproduzione**: titolo, artista e copertina, letti da Windows per la dashboard. Solo in memoria.
+- **Audio in uscita dal PC**: con la dashboard aperta e un brano in riproduzione, NovaShell misura quanto sono forti i suoni bassi e acuti,
+  per muovere le barre attorno alla copertina. Non usa mai il microfono e non registra niente. Si disattiva in Impostazioni → Pannelli.
 - **Finestre aperte e app installate**: servono a barra, tiling e launcher.
 - **Immagini delle finestre**: mentre le finestre si muovono NovaShell ne mostra una copia. Solo in memoria, per meno di un secondo.
 - **Rete, Bluetooth e audio**: nome della rete, indirizzo locale, velocità del traffico, nomi dei dispositivi associati e delle uscite audio,
