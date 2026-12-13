@@ -10,9 +10,15 @@ Written in WPF on .NET 10, with [ManagedShell](https://github.com/cairoshell/Man
 
 ![Three tiled windows](docs/tiling.png)
 
-| Dashboard | Launcher | Settings |
-|---|---|---|
-| ![Dashboard](docs/dashboard-en.png) | ![Launcher](docs/launcher-en.png) | ![Settings](docs/settings-en.png) |
+Workspaces slide with the mouse (`Win` + middle button):
+
+![Dragging from one workspace to the next](docs/workspace.gif)
+
+| Dashboard | Launcher |
+|---|---|
+| ![Dashboard](docs/dashboard-en.png) | ![Launcher](docs/launcher-en.png) |
+| **Wallpapers** | **Settings** |
+| ![Choosing a wallpaper](docs/wallpapers-en.png) | ![Settings](docs/settings-en.png) |
 
 ## Download
 

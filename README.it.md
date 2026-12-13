@@ -10,9 +10,15 @@ per le parti di basso livello: icone di sistema (tray), elenco delle finestre e 
 
 ![Tre finestre disposte a riquadri](docs/tiling.png)
 
-| Dashboard | Launcher | Impostazioni |
-|---|---|---|
-| ![Dashboard](docs/dashboard.png) | ![Launcher](docs/launcher.png) | ![Impostazioni](docs/impostazioni.png) |
+I workspace scorrono con il mouse (`Win` + tasto centrale):
+
+![Trascinare da un workspace al successivo](docs/workspace.gif)
+
+| Dashboard | Launcher |
+|---|---|
+| ![Dashboard](docs/dashboard.png) | ![Launcher](docs/launcher.png) |
+| **Sfondi** | **Impostazioni** |
+| ![Scelta dello sfondo](docs/sfondi.png) | ![Impostazioni](docs/impostazioni.png) |
 
 ## Scaricarla
 
