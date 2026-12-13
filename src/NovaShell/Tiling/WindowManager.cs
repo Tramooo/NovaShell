@@ -23,6 +23,11 @@ public sealed class ManagedWindow(IntPtr handle)
     public WindowTools.PixelRect Margins;
     /// <summary>Ultimo posto assegnato. Se non ci è arrivata, di solito è perché ha una dimensione minima.</summary>
     public WindowTools.PixelRect? Target;
+    /// <summary>La misura più piccola che accetta, per la parte che si vede: dichiarata da lei o scoperta provando.</summary>
+    public int MinWidth, MinHeight;
+    /// <summary>È più grande del suo posto e le è stato già chiesto di nuovo di stringersi.</summary>
+    internal bool Insisted;
+    internal long PlacedAt;
 }
 
 /// <summary>Uno schermo: ha i suoi workspace, indipendenti da quelli degli altri.</summary>
@@ -297,6 +302,7 @@ public sealed class WindowManager : IDisposable
             }
             else if (window.Workspace == window.Screen.Current)
             {
+                if (IsTiling && settled && LearnSize(window)) changed = true;
                 bool minimized = IsIconic(h);
                 if (settled && (!IsWindowVisible(h) || IsCloaked(h)))
                 {
@@ -342,6 +348,47 @@ public sealed class WindowManager : IDisposable
         }
     }
 
+    private static int Most(int value, int limit) => Math.Clamp(value, 0, Math.Max(0, limit));
+
+    /// <summary>Chiede alla finestra quanto può stringersi.</summary>
+    private static void Measure(ManagedWindow window)
+    {
+        var (width, height) = MinSize(window.Handle);
+        var (area, margins) = (window.Screen.Area, window.Margins);
+        window.MinWidth = Most(width - margins.Left - margins.Right, area.Width);
+        window.MinHeight = Most(height - margins.Top - margins.Bottom, area.Height);
+    }
+
+    /// <summary>
+    /// Alcune finestre hanno una dimensione minima ma non la dichiarano: si scopre perché restano più grandi del loro posto
+    /// anche quando glielo si chiede una seconda volta. Vero se ora la disposizione va rifatta.
+    /// </summary>
+    private bool LearnSize(ManagedWindow window)
+    {
+        IntPtr h = window.Handle;
+        if (window.Target is not { } target || window.Screen.Tree.Find(window) == null || Environment.TickCount64 - window.PlacedAt < SettleTime
+            || _animator.IsMoving(h) || IsIconic(h) || IsZoomed(h) || IsFullScreen(h)) return false;
+
+        var seen = VisibleRect(h);
+        bool wide = seen.Width > target.Width + 2, tall = seen.Height > target.Height + 2;
+        if (!wide && !tall)
+        {
+            window.Insisted = false;
+            return false;
+        }
+        if (!window.Insisted)
+        {
+            window.Insisted = true;
+            Place(window, target);
+            return false;
+        }
+        window.Insisted = false;
+        var (width, height) = (window.MinWidth, window.MinHeight);
+        if (wide) window.MinWidth = Most(seen.Width, window.Screen.Area.Width);
+        if (tall) window.MinHeight = Most(seen.Height, window.Screen.Area.Height);
+        return width != window.MinWidth || height != window.MinHeight;
+    }
+
     /// <summary>Lo schermo su cui la finestra è stata portata da qualcun altro, oppure null se è sul suo.</summary>
     private ScreenSpace? MovedTo(ManagedWindow window)
     {
@@ -366,6 +413,7 @@ public sealed class WindowManager : IDisposable
         again.Tick += (_, _) =>
         {
             again.Stop();
+            if (_windows.ContainsValue(window)) Measure(window); // ora i suoi bordi sono quelli definitivi
             Arrange();
         };
         again.Start();
@@ -381,7 +429,9 @@ public sealed class WindowManager : IDisposable
             foreach (var other in tree.Leaves.Select(n => n.Window!).Append(window))
                 if (IsZoomed(other.Handle)) ShowWindowAsync(other.Handle, SW_SHOWNOACTIVATE);
         }
-        tree.Insert(window, beside ?? screen.LastFocused[window.Workspace]);
+        if (!_animator.IsMoving(window.Handle)) RectFor(window.Handle, default, ref window.Margins, measure: true);
+        Measure(window);
+        tree.Insert(window, beside ?? screen.LastFocused[window.Workspace], screen.Area, screen.Gap);
         if (screen.IsReady) tree.Layout(screen.Area, screen.Gap); // serve a decidere il verso della prossima divisione
     }
 
@@ -401,6 +451,7 @@ public sealed class WindowManager : IDisposable
         foreach (var screen in _screens)
         {
             if (!screen.IsReady) continue;
+            screen.Tree.Repack(screen.Area, screen.Gap);
             screen.Tree.Layout(screen.Area, screen.Gap);
             _animator.Together(() =>
             {
@@ -408,11 +459,20 @@ public sealed class WindowManager : IDisposable
                 {
                     var window = tile.Window!;
                     if (IsZoomed(window.Handle) || IsFullScreen(window.Handle)) continue;
-                    Place(window, tile.Bounds, window.IsEntering ? EntryOf(tile) : null);
+                    Place(window, Inside(window, tile.Bounds), window.IsEntering ? EntryOf(tile) : null);
                     window.IsEntering = false;
                 }
             });
         }
+    }
+
+    /// <summary>Se il posto è più piccolo del minimo la finestra sporge: almeno che non esca dallo schermo.</summary>
+    private static WindowTools.PixelRect Inside(ManagedWindow window, WindowTools.PixelRect bounds)
+    {
+        var area = window.Screen.Area;
+        int width = Math.Max(bounds.Width, window.MinWidth), height = Math.Max(bounds.Height, window.MinHeight);
+        int x = Math.Max(area.Left, Math.Min(bounds.Left, area.Right - width)), y = Math.Max(area.Top, Math.Min(bounds.Top, area.Bottom - height));
+        return new WindowTools.PixelRect { Left = x, Top = y, Right = x + width, Bottom = y + height };
     }
 
     /// <summary>Il lato da cui la finestra accanto si ritira per farle posto; null se è sola.</summary>
@@ -430,6 +490,8 @@ public sealed class WindowManager : IDisposable
         var rect = RectFor(window.Handle, bounds, ref window.Margins, measure: !_animator.IsMoving(window.Handle));
         // Stesso posto di prima: la finestra l'ha rifiutato o si è spostata da sola, quindi niente animazione a ogni tentativo
         bool again = window.Target is { } last && last.Equals(bounds) && !_animator.IsMoving(window.Handle);
+        if (!again) window.Insisted = false;
+        window.PlacedAt = Environment.TickCount64;
         window.Target = bounds;
         _animator.MoveTo(window.Handle, window.Screen.Inner, bounds, rect, slide: !again, enter);
     }

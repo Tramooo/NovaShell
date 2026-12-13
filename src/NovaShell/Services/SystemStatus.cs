@@ -31,6 +31,9 @@ public sealed class SystemStatus : IDisposable
     /// <summary>Null sui PC senza batteria.</summary>
     public (int percent, bool charging)? Battery { get; private set; }
 
+    /// <summary>Lingua della tastiera; null se ce n'è una sola.</summary>
+    public (IntPtr layout, string code, string name)? Keyboard { get; private set; }
+
     public event Action? Changed;
 
     public SystemStatus()
@@ -43,7 +46,7 @@ public sealed class SystemStatus : IDisposable
 
     private void Refresh()
     {
-        var before = (Network, Bluetooth, Volume, Battery);
+        var before = (Network, Bluetooth, Volume, Battery, Keyboard);
         if (_ticks % 10 == 0)
         {
             _audio.Connect(); // l'uscita predefinita può cambiare, per esempio con le cuffie
@@ -52,7 +55,8 @@ public sealed class SystemStatus : IDisposable
         }
         _ticks++;
         Volume = _audio.Read();
-        if (before != (Network, Bluetooth, Volume, Battery)) Changed?.Invoke();
+        Keyboard = KeyboardLayouts.Read();
+        if (before != (Network, Bluetooth, Volume, Battery, Keyboard)) Changed?.Invoke();
     }
 
     private async Task RefreshConnections()

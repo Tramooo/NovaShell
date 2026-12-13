@@ -37,9 +37,9 @@ Exiting (`Ctrl+Alt+Shift+Q`) puts everything back. It never goes online: see [PR
 - **Panels** that slide out of the frame: dashboard (calendar, media, CPU, RAM, disk), quick controls and notifications,
   volume and brightness, session.
 - **Launcher** for classic and Store apps.
-- **Tiling** like Hyprland, with windows that slide into place and 9 workspaces on each screen.
+- **Tiling** in a spiral like Hyprland, with windows that slide into place and 9 workspaces on each screen.
 - **Multiple screens**: each one has its own bar, frame, panels and workspaces.
-- **Windows controls** (network, Bluetooth, volume, battery) in the bar, separate from the icons of background apps. The keyboard volume keys show NovaShell's own panel.
+- **Windows controls** (keyboard language, network, Bluetooth, volume, battery) in the bar, separate from the icons of background apps. The keyboard volume keys show NovaShell's own panel.
 - **Colours from the wallpaper**, for NovaShell and, if you want, for Windows too.
 - **Settings** for colours, frame, animations, tiling, panels and shortcuts. Changes apply at once.
 - **English and Italian**: it follows the language of Windows, or you choose in Settings → System.
@@ -61,7 +61,7 @@ Exiting (`Ctrl+Alt+Shift+Q`) puts everything back. It never goes online: see [PR
 | `Win+Alt+Enter` | Maximize or restore |
 | `Win+Alt+V` | Float or tile the window |
 | `Win+Alt+P` | Pause or resume tiling |
-| `Win+Alt+Q` | Close the window |
+| `Win+Q` | Close the window |
 | `Ctrl+Alt+Shift+Q` | Exit NovaShell |
 | `Ctrl+Alt+Shift+E` | Exit and reopen explorer |
 
@@ -71,7 +71,7 @@ With the mouse: drag a window onto another to swap them, onto another screen to 
 ## Known limits
 
 - Windows of programs run as administrator can't be moved, and shortcuts don't respond while one is active.
-- Some apps have a minimum size and may not fit their tile.
+- Windows are never made smaller than their app allows: they only overlap when the screen has no room left for all of them.
 - If NovaShell closes unexpectedly, start it again or run `NovaShell.exe --restore` to bring back windows, taskbar and colours.
 - Code comments, the error log and the scripts are in Italian.
 

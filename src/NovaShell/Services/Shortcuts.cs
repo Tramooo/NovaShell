@@ -54,6 +54,7 @@ public sealed record ShellAction(string Id, string Italian, string English, stri
     public string Title => Lang.T(Italian, English);
 
     // Evitano le combinazioni di Windows, tranne quelle di funzioni che NovaShell sostituisce (A e T, che scorre la taskbar)
+    // e Q, che apre la ricerca: resta su Win+S
     public static readonly ShellAction[] All =
     [
         new("dashboard", "Apri la dashboard", "Open the dashboard", "Alt+C"),
@@ -61,7 +62,7 @@ public sealed record ShellAction(string Id, string Italian, string English, stri
         new("session", "Apri il pannello di sessione", "Open the session panel", ""),
         new("settings", "Apri le impostazioni di NovaShell", "Open NovaShell settings", "Alt+OemComma"),
         new("terminal", "Apri il terminale", "Open the terminal", "T"),
-        new("close", "Chiudi la finestra", "Close the window", "Alt+Q"),
+        new("close", "Chiudi la finestra", "Close the window", "Q"),
         new("maximize", "Ingrandisci o ripristina", "Maximize or restore", "Alt+Return"),
         new("float", "Finestra libera o a riquadro", "Float or tile the window", "Alt+V"),
         new("tiling", "Sospendi o riattiva il tiling", "Pause or resume tiling", "Alt+P"),

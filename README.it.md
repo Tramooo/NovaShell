@@ -57,8 +57,8 @@ Uscendo (`Ctrl+Alt+Shift+Q`) rimette tutto com'era. Non si collega a internet: v
 - **9 workspace** per ogni schermo, con indicatore nella barra (clic o rotellina per cambiare).
 - **Più schermi**: ognuno ha barra, cornice, pannelli e workspace suoi. Se ne scolleghi uno, le sue finestre passano
   al principale e tornano quando lo ricolleghi.
-- **Controlli di Windows** nella barra: rete, Bluetooth, volume e batteria. Clic per aprirli, clic destro per le impostazioni,
-  rotellina sul volume per regolarlo. I tasti volume della tastiera mostrano il pannello di NovaShell invece di quello di Windows. Le icone dei programmi in background sono in un gruppo a parte.
+- **Controlli di Windows** nella barra: lingua della tastiera, rete, Bluetooth, volume e batteria. Clic per aprirli, clic destro per le impostazioni,
+  rotellina sul volume per regolarlo. Quello della tastiera passa alla lingua successiva e compare se ne hai più di una; la predefinita si sceglie con il clic destro, in *Impostazioni avanzate della tastiera*. I tasti volume della tastiera mostrano il pannello di NovaShell invece di quello di Windows. Le icone dei programmi in background sono in un gruppo a parte.
 - **Colori di Windows** presi dallo sfondo: modalità scura e colore principale. Uscendo tornano i tuoi.
 - **Launcher** dal basso (tasto `Win` oppure `Alt+Spazio`): cerca tra tutte le app installate, sia classiche sia dello Store.
   - Frecce per muoverti, `Invio` per aprire, `Esc` per chiudere.
@@ -88,16 +88,16 @@ Tiling, workspace e tasto `Win` sono attivi solo nelle modalità 2 e 3 (vedi sot
 | `Win+Alt+Invio` | Ingrandisci o ripristina |
 | `Win+Alt+V` | Finestra libera, o di nuovo a riquadro |
 | `Win+Alt+P` | Sospende o riattiva il tiling |
-| `Win+Alt+Q` | Chiudi finestra |
+| `Win+Q` | Chiudi finestra |
 
 Tranne launcher, frecce e workspace, si cambiano tutte dalle impostazioni. `Win+L` e `Win+G` restano di Windows.
 
 Con il mouse: trascina una finestra su un'altra per scambiarle, su un altro schermo per portarcela, o un bordo per ridimensionare.
-Le altre combinazioni (`Win+E`, `Win+Q`, `Win+Ctrl+frecce`, …) restano quelle di Windows.
+Le altre combinazioni (`Win+E`, `Win+S`, `Win+Ctrl+frecce`, …) restano quelle di Windows.
 
 Limiti:
 - le finestre dei programmi avviati come amministratore non si possono spostare, e mentre una è attiva le scorciatoie non rispondono;
-- alcune app hanno una dimensione minima e possono uscire dal loro riquadro.
+- le finestre non scendono sotto la misura minima della loro app: si sovrappongono solo quando sullo schermo non c'è più posto per tutte.
 
 Se NovaShell si chiude di colpo, riavviala oppure lancia `NovaShell.exe --restore`:
 riporta in vista le finestre nascoste e, il secondo, anche taskbar e colori di Windows.

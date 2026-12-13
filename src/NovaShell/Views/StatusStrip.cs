@@ -8,12 +8,12 @@ using NovaShell.Services;
 namespace NovaShell.Views;
 
 /// <summary>
-/// I controlli di Windows nella barra: rete, Bluetooth, volume e batteria. Clic per aprirli,
+/// I controlli di Windows nella barra: lingua della tastiera, rete, Bluetooth, volume e batteria. Clic per aprirli,
 /// clic destro per le impostazioni; sul volume la rotellina lo regola.
 /// </summary>
 public sealed class StatusStrip : StackPanel
 {
-    private readonly Button _network, _bluetooth, _volume, _battery;
+    private readonly Button _keyboard, _network, _bluetooth, _volume, _battery;
     private SystemStatus? _status;
 
     /// <summary>Clic sul volume.</summary>
@@ -21,6 +21,10 @@ public sealed class StatusStrip : StackPanel
 
     public StatusStrip()
     {
+        _keyboard = Add("ms-settings:typing", KeyboardLayouts.Next); // in "Impostazioni avanzate" si sceglie quella predefinita
+        var code = (TextBlock)_keyboard.Content;
+        code.SetResourceReference(TextBlock.FontFamilyProperty, "DisplayFont");
+        (code.FontSize, code.FontWeight) = (11, FontWeights.SemiBold);
         _network = Add("ms-settings:network-status");
         _bluetooth = Add("ms-settings:bluetooth");
         _volume = Add("ms-settings:sound", () => VolumeClicked?.Invoke());
@@ -62,6 +66,9 @@ public sealed class StatusStrip : StackPanel
     private void Update()
     {
         var status = _status!;
+        Show(_keyboard, status.Keyboard?.code, Lang.T("Tastiera: ", "Keyboard: ") + status.Keyboard?.name
+            + Lang.T("\nClic per cambiare, clic destro per le impostazioni", "\nClick to switch, right-click for settings"));
+
         var (kind, bars, name) = status.Network;
         Show(_network, kind switch
         {

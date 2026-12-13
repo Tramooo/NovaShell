@@ -28,6 +28,9 @@ internal static class NativeWindows
     [StructLayout(LayoutKind.Sequential)]
     private struct MonitorInfo { public int Size; public PixelRect Monitor, Work; public int Flags; }
 
+    [StructLayout(LayoutKind.Sequential)]
+    private struct MinMaxInfo { public CursorPoint Reserved, MaxSize, MaxPosition, MinTrack, MaxTrack; }
+
     [DllImport("user32.dll")] private static extern IntPtr SetWinEventHook(uint min, uint max, IntPtr module, WinEventProc proc, uint pid, uint thread, uint flags);
     [DllImport("user32.dll")] public static extern bool UnhookWinEvent(IntPtr hook);
     [DllImport("user32.dll")] private static extern bool EnumWindows(EnumProc proc, IntPtr lParam);
@@ -45,6 +48,7 @@ internal static class NativeWindows
     [DllImport("user32.dll")] private static extern bool GetWindowRect(IntPtr hWnd, out PixelRect rect);
     [DllImport("user32.dll")] private static extern bool GetCursorPos(out CursorPoint point);
     [DllImport("user32.dll")] private static extern bool PostMessage(IntPtr hWnd, int msg, IntPtr wParam, IntPtr lParam);
+    [DllImport("user32.dll")] private static extern IntPtr SendMessageTimeout(IntPtr hWnd, int msg, IntPtr wParam, ref MinMaxInfo info, uint flags, uint timeout, out IntPtr result);
     [DllImport("user32.dll")] private static extern IntPtr MonitorFromWindow(IntPtr hWnd, uint flags);
     [DllImport("user32.dll")] private static extern IntPtr MonitorFromPoint(long point, uint flags);
     [DllImport("user32.dll")] private static extern int GetSystemMetrics(int index);
@@ -155,6 +159,14 @@ internal static class NativeWindows
             Left = target.Left - margins.Left, Top = target.Top - margins.Top,
             Right = target.Right + margins.Right, Bottom = target.Bottom + margins.Bottom,
         };
+    }
+
+    /// <summary>La misura più piccola che la finestra dichiara di accettare, bordi invisibili compresi.</summary>
+    public static (int width, int height) MinSize(IntPtr h)
+    {
+        var info = new MinMaxInfo();
+        // 0x24 = WM_GETMINMAXINFO; 2 = non aspetta un programma bloccato
+        return SendMessageTimeout(h, 0x24, IntPtr.Zero, ref info, 2, 60, out _) == IntPtr.Zero ? (0, 0) : (info.MinTrack.X, info.MinTrack.Y);
     }
 
     public static PixelRect FullRect(IntPtr h) => GetWindowRect(h, out var rect) ? rect : default;

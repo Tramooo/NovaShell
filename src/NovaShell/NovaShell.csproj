@@ -9,7 +9,7 @@
     <!-- ManagedShell usa System.Windows.Forms: senza questo manca nella versione autonoma -->
     <UseWindowsForms>true</UseWindowsForms>
     <ApplicationIcon>NovaShell.ico</ApplicationIcon>
-    <Version>0.4.0</Version>
+    <Version>0.4.1</Version>
     <Product>NovaShell</Product>
     <Company>NovaShell contributors</Company>
     <Description>NovaShell</Description>
