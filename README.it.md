@@ -206,7 +206,8 @@ Le modalità 2 e 3 valgono solo per il tuo utente, dopo esserti disconnesso e ri
 ## Code signing policy
 
 Le versioni **non sono ancora firmate**: dove è attivo Smart App Control, Windows le blocca. Non disattivarlo per NovaShell.
-È stata chiesta la firma gratuita per progetti open source a [SignPath Foundation](https://signpath.org).
+Per ora la firma non c'è. [SignPath Foundation](https://signpath.org), che firma gratis i progetti open source,
+chiede un progetto più conosciuto: ripresenteremo la domanda quando NovaShell avrà più utenti.
 
 Ogni versione nasce dal codice pubblico con `.github/workflows/build.yml`. Privacy: [PRIVACY.md](PRIVACY.md).
 

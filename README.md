@@ -88,7 +88,8 @@ explorer entirely, and the code structure.
 ## Code signing policy
 
 Releases are **not signed yet**: where Smart App Control is on, Windows blocks them. Don't turn it off for NovaShell.
-We have applied for free code signing for open source projects from [SignPath Foundation](https://signpath.org).
+There is no signing certificate for now. [SignPath Foundation](https://signpath.org), which signs open source projects for free,
+asks for a better known project: we will apply again when NovaShell has more users.
 
 Every release is built from the public source by `.github/workflows/build.yml`. Privacy: [PRIVACY.md](PRIVACY.md).
 
