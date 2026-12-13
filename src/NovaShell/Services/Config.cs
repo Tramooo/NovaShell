@@ -8,6 +8,25 @@ namespace NovaShell.Services;
 [JsonConverter(typeof(JsonStringEnumConverter<ClockPlace>))]
 public enum ClockPlace { Center, BottomRight, TopRight, BottomLeft }
 
+/// <summary>Spirale; una finestra grande con le altre in pila accanto; tutte in fila, uguali.</summary>
+[JsonConverter(typeof(JsonStringEnumConverter<TileLayout>))]
+public enum TileLayout { Spiral, Main, Columns }
+
+/// <summary>Cosa fare quando si apre una finestra di un certo programma.</summary>
+public sealed class AppRule
+{
+    /// <summary>Nome del processo, senza ".exe", o identificativo di un'app dello Store.</summary>
+    public string App { get; set; } = "";
+    /// <summary>Come mostrarlo nelle impostazioni.</summary>
+    public string Name { get; set; } = "";
+    /// <summary>Non entra nei riquadri.</summary>
+    public bool Floating { get; set; }
+    /// <summary>Da 1 a 9; 0 per quello in uso.</summary>
+    public int Workspace { get; set; }
+    /// <summary>Nome dello schermo per Windows; vuoto per quello su cui si apre.</summary>
+    public string Screen { get; set; } = "";
+}
+
 /// <summary>Preferenze dell'utente, salvate in %LOCALAPPDATA%\NovaShell\impostazioni.json.</summary>
 public sealed class Config
 {
@@ -32,9 +51,12 @@ public sealed class Config
 
     // Finestre
     public bool Tiling { get; set; } = true;
+    /// <summary>Per i workspace in cui non se n'è scelta un'altra con la scorciatoia.</summary>
+    public TileLayout Layout { get; set; }
     public double Gap { get; set; } = 10;
     public bool ActiveBorder { get; set; } = true;
     public bool AnimateWindows { get; set; } = true;
+    public List<AppRule> Rules { get; set; } = new();
 
     // Pannelli
     public bool HoverTop { get; set; } = true;
@@ -113,6 +135,13 @@ public sealed class Config
             config.AnimationScale = Math.Clamp(config.AnimationScale, 0, 2);
             config.Gap = Math.Clamp(config.Gap, 0, 32);
             config.Shortcuts ??= new();
+            config.Rules = (config.Rules ?? new()).Where(r => !string.IsNullOrWhiteSpace(r?.App)).ToList();
+            foreach (var rule in config.Rules)
+            {
+                rule.Workspace = Math.Clamp(rule.Workspace, 0, 9);
+                rule.Screen ??= "";
+                if (string.IsNullOrWhiteSpace(rule.Name)) rule.Name = rule.App;
+            }
             config.WallpaperFolder ??= "";
             return config;
         }

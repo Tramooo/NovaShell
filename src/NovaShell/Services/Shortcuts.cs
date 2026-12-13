@@ -66,6 +66,7 @@ public sealed record ShellAction(string Id, string Italian, string English, stri
         new("maximize", "Ingrandisci o ripristina", "Maximize or restore", "Alt+Return"),
         new("float", "Finestra libera o a riquadro", "Float or tile the window", "Alt+V"),
         new("tiling", "Sospendi o riattiva il tiling", "Pause or resume tiling", "Alt+P"),
+        new("layout", "Cambia disposizione nel workspace", "Change the layout of the workspace", "Alt+O"),
     ];
 
     public Shortcut? Shortcut => Services.Shortcut.Parse(

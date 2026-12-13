@@ -91,6 +91,12 @@ public partial class SideBar : AppBarWindow
         ClockPill.ToolTip = now.ToString("D", Culture);
     }
 
+    /// <summary>
+    /// Lo schermo resta quello con cui è nata: se cambia davvero, App rifà la cornice. ManagedShell invece rilegge il principale subito,
+    /// e mentre un gioco prende il controllo del monitor riceve uno schermo finto, grande quanto tutti insieme.
+    /// </summary>
+    protected override void SetScreenProperties(ScreenSetupReason reason) => UpdatePosition();
+
     protected override void OnSourceInitialized(object sender, EventArgs e)
     {
         base.OnSourceInitialized(sender, e);

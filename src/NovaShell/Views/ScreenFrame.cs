@@ -91,6 +91,13 @@ public sealed class ScreenFrame
         QueueLayout();
     }
 
+    /// <summary>Rimette barra e bordi al loro posto, se qualcosa li ha spostati.</summary>
+    public void Realign()
+    {
+        foreach (var edge in new AppBarWindow[] { _bar, _top, _right, _bottom }) edge.UpdatePosition();
+        QueueLayout();
+    }
+
     public void Close()
     {
         _clock.Close();
@@ -168,6 +175,12 @@ public sealed class EdgeStrip : AppBarWindow
         _hoverTicks = along is > 0.25 and < 0.75 && !pressed ? _hoverTicks + 1 : 0;
         if (_hoverTicks == 2) Hovered?.Invoke(edge);
     }
+
+    /// <summary>
+    /// Lo schermo resta quello con cui è nata: se cambia davvero, App rifà la cornice. ManagedShell invece rilegge il principale subito,
+    /// e mentre un gioco prende il controllo del monitor riceve uno schermo finto, grande quanto tutti insieme.
+    /// </summary>
+    protected override void SetScreenProperties(ScreenSetupReason reason) => UpdatePosition();
 
     protected override void OnSourceInitialized(object sender, EventArgs e)
     {

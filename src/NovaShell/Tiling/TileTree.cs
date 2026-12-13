@@ -11,18 +11,39 @@ public sealed class TileNode
     public ManagedWindow? Window;
     public bool SideBySide;
     public double Ratio = 0.5;
+    /// <summary>Le finestre delle due metà si dividono lo spazio in parti uguali, finché non si sposta la divisione.</summary>
+    public bool Even;
     public WindowTools.PixelRect Bounds;
 
     public bool HasVisible => Window != null ? !Window.IsMinimized : First!.HasVisible || Second!.HasVisible;
+    public int VisibleCount => Window != null ? (Window.IsMinimized ? 0 : 1) : First!.VisibleCount + Second!.VisibleCount;
 }
 
 /// <summary>
-/// Disposizione "dwindle" di Hyprland: ogni nuova finestra divide in due quella attiva, lungo il lato maggiore.
-/// Le finestre minimizzate tengono il loro posto ma non occupano spazio.
+/// Le disposizioni di Hyprland. Nella spirale ("dwindle") ogni nuova finestra divide in due quella attiva, lungo il lato maggiore;
+/// nelle altre lo schermo si divide sempre allo stesso modo. Le finestre minimizzate tengono il loro posto ma non occupano spazio.
 /// </summary>
 public sealed class TileTree
 {
+    private const double MainRatio = 0.55;
+
     private TileNode? _root;
+    private TileLayout _kind;
+    private bool _outdated; // la forma va rifatta
+    private (bool wide, int main) _shape;
+    private TileNode? _mainSplit; // per ricordare quanto è larga la principale
+
+    public TileLayout Kind
+    {
+        get => _kind;
+        set
+        {
+            if (_kind == value) return;
+            _kind = value;
+            _mainSplit = null;
+            _outdated = true;
+        }
+    }
 
     public IEnumerable<TileNode> Leaves => Walk(_root).Where(n => n.Window != null);
 
@@ -51,6 +72,13 @@ public sealed class TileTree
         }
 
         var target = Find(beside) is { HasVisible: true } active ? active : VisibleLeaves.LastOrDefault() ?? Leaves.Last();
+        if (Kind != TileLayout.Spiral)
+        {
+            Split(target, leaf, sideBySide: true); // conta solo l'ordine: viene dopo quella attiva
+            _outdated = true;
+            Repack(area, gap);
+            return;
+        }
         bool sideBySide = target.Bounds.Width >= target.Bounds.Height;
         if (window.IsMinimized || !target.HasVisible)
         {
@@ -136,7 +164,59 @@ public sealed class TileTree
     /// </summary>
     public void Repack(WindowTools.PixelRect area, int gap)
     {
-        if (Fits(area, gap)) return;
+        Reshape(area, gap);
+        if (!Fits(area, gap)) Spiral(area, gap);
+    }
+
+    /// <summary>Dà la forma alle disposizioni fisse, quando cambiano le finestre. Se così non ci stanno si ripiega sulla spirale.</summary>
+    private void Reshape(WindowTools.PixelRect area, int gap)
+    {
+        if (_root == null) return;
+        if (Kind == TileLayout.Spiral)
+        {
+            if (_outdated) Spiral(area, gap);
+            _outdated = false;
+            return;
+        }
+
+        var windows = Leaves.Select(n => n.Window!).ToList();
+        // La principale è la prima che si vede: quella ridotta a icona resta davanti e riprende il posto quando torna
+        int main = Kind == TileLayout.Main ? Math.Max(0, windows.FindIndex(w => !w.IsMinimized)) + 1 : 0;
+        var shape = (wide: area.Width >= area.Height, main);
+        if (!_outdated && shape == _shape) return;
+
+        if (main > 0 && main < windows.Count)
+        {
+            double ratio = _mainSplit?.Ratio ?? MainRatio;
+            // La pila corre lungo il lato corto; se non ci sta, lungo quello lungo
+            foreach (bool sideBySide in new[] { !shape.wide, shape.wide })
+            {
+                var root = new TileNode { SideBySide = shape.wide, Ratio = ratio };
+                (root.First, root.Second) = (Row(windows[..main], shape.wide), Row(windows[main..], sideBySide));
+                root.First.Parent = root.Second.Parent = root;
+                _root = _mainSplit = root;
+                if (Fits(area, gap)) break;
+            }
+        }
+        else _root = Row(windows, shape.wide);
+        (_shape, _outdated) = (shape, false);
+    }
+
+    /// <summary>Finestre in fila, tutte larghe (o alte) uguali.</summary>
+    private static TileNode Row(List<ManagedWindow> windows, bool sideBySide)
+    {
+        var node = new TileNode { Window = windows[^1] };
+        for (int i = windows.Count - 2; i >= 0; i--)
+        {
+            var split = new TileNode { SideBySide = sideBySide, Even = true, First = new TileNode { Window = windows[i] }, Second = node };
+            split.First.Parent = node.Parent = split;
+            node = split;
+        }
+        return node;
+    }
+
+    private void Spiral(WindowTools.PixelRect area, int gap)
+    {
         var windows = Leaves.Select(n => n.Window!).OrderBy(w => w.IsMinimized).ToList();
         // Nell'ordine di adesso; se non basta, prima le più ingombranti
         foreach (var order in new[] { windows, windows.OrderBy(w => w.IsMinimized).ThenByDescending(w => (long)w.MinWidth * w.MinHeight).ToList() })
@@ -149,7 +229,7 @@ public sealed class TileTree
                 other.Layout(area, gap);
                 if (!window.IsMinimized) last = window;
             }
-            if (!other.Fits(area, gap)) continue;
+            if (!other.Fits(area, gap) && !(_outdated && Kind == TileLayout.Spiral)) continue;
             _root = other._root;
             return;
         }
@@ -158,6 +238,7 @@ public sealed class TileTree
     public void Remove(ManagedWindow window)
     {
         if (Find(window) is not { } leaf) return;
+        if (Kind != TileLayout.Spiral) _outdated = true;
         if (leaf.Parent is not { } parent)
         {
             _root = null;
@@ -190,6 +271,12 @@ public sealed class TileTree
         {
             var (first, second) = (area, area);
             var (a, b) = (MinOf(node.First, gap), MinOf(node.Second, gap));
+            if (node.Even)
+            {
+                int size = (node.SideBySide ? area.Width : area.Height), one = node.First.VisibleCount, all = one + node.Second.VisibleCount;
+                double each = (size - gap * (all - 1)) / (double)all;
+                node.Ratio = (each * one + gap * (one - 1) + 0.5) / Math.Max(1, size - gap);
+            }
             if (node.SideBySide)
             {
                 first.Right = area.Left + Share(area.Width - gap, node.Ratio, a.width, b.width);
@@ -275,5 +362,5 @@ public sealed class TileTree
     }
 
     private static bool IsSplitVisible(TileNode node) => node.First!.HasVisible && node.Second!.HasVisible;
-    private static void SetRatio(TileNode node, double ratio) => node.Ratio = Math.Clamp(ratio, 0.15, 0.85);
+    private static void SetRatio(TileNode node, double ratio) => (node.Ratio, node.Even) = (Math.Clamp(ratio, 0.15, 0.85), false);
 }

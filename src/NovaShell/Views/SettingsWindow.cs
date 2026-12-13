@@ -6,6 +6,7 @@ using System.Windows.Input;
 using System.Windows.Media;
 using NovaShell.Controls;
 using NovaShell.Services;
+using NovaShell.Tiling;
 
 namespace NovaShell.Views;
 
@@ -172,10 +173,96 @@ public sealed class SettingsWindow : Window
         var c = Config.Current;
         Section("Tiling");
         Switch(Lang.T("Disponi le finestre a riquadri", "Tile windows"), null, c.Tiling, v => Config.Set(x => x.Tiling = v));
+        Row(Lang.T("Disposizione", "Layout"), ShellAction.All.First(a => a.Id == "layout").Shortcut is { } next
+                ? Lang.T($"{next.Label} la cambia solo nel workspace in uso", $"{next.Label} changes it in the current workspace only") : null,
+            Choices(c.Layout, v => Config.Set(x => x.Layout = v),
+                (TileLayout.Spiral, Lang.T("Spirale", "Spiral")), (TileLayout.Main, Lang.T("Principale e pila", "Main and stack")),
+                (TileLayout.Columns, Lang.T("Colonne", "Columns"))));
         Slider(Lang.T("Spazio tra le finestre", "Space between windows"), null, 0, 32, 1, c.Gap, v => $"{v:0} px", v => Config.Set(x => x.Gap = v));
         Switch(Lang.T("Bordo colorato", "Coloured border"), Lang.T("Evidenzia la finestra attiva", "Highlights the active window"), c.ActiveBorder, v => Config.Set(x => x.ActiveBorder = v));
         Switch(Lang.T("Movimento animato", "Animated movement"), Lang.T("Le finestre scivolano al loro posto. La durata è in Aspetto", "Windows slide into place. The duration is in Appearance"),
             c.AnimateWindows, v => Config.Set(x => x.AnimateWindows = v));
+
+        if (App.Instance.WindowManager is { } windows) BuildRules(windows);
+    }
+
+    // ---------- Regole per le app ----------
+
+    private AppRule? _openRule;
+    private bool _addingRule;
+
+    private void BuildRules(WindowManager windows)
+    {
+        var rules = Config.Current.Rules;
+        Section(Lang.T("Regole per le app", "App rules"));
+        Action(Lang.T("Aggiungi un'app", "Add an app"), Lang.T("Come e dove si apre. Vale dalla prossima volta che apri una sua finestra", "How and where it opens. Applies the next time you open one of its windows"),
+            _addingRule ? Lang.T("Annulla", "Cancel") : Lang.T("Scegli…", "Choose…"), () =>
+            {
+                _addingRule = !_addingRule;
+                Rebuild();
+            });
+        if (_addingRule)
+        {
+            var apps = windows.OpenApps().Where(a => !rules.Any(r => r.App.Equals(a.app, StringComparison.OrdinalIgnoreCase))).ToList();
+            if (apps.Count == 0) Fixed(Lang.T("Nessun'altra app aperta", "No other app is open"), Lang.T("Aprine una e riprova", "Open one and try again"));
+            foreach (var (app, name) in apps)
+            {
+                Action(name, app.Contains('!') ? Lang.T("App dello Store", "Store app") : app, Lang.T("Aggiungi", "Add"), () =>
+                {
+                    _addingRule = false;
+                    _openRule = new AppRule { App = app, Name = name };
+                    Config.Set(x => x.Rules.Add(_openRule));
+                    Rebuild();
+                });
+            }
+        }
+
+        foreach (var rule in rules.ToList())
+        {
+            bool open = rule == _openRule;
+            Action(rule.Name, Describe(rule, windows), open ? Lang.T("Fatto", "Done") : Lang.T("Modifica", "Edit"), () =>
+            {
+                _openRule = open ? null : rule;
+                Rebuild();
+            });
+            if (!open) continue;
+
+            Switch(Lang.T("Libera", "Floating"), Lang.T("Non entra nei riquadri", "Stays out of the tiles"), rule.Floating, v =>
+            {
+                Config.Set(_ => rule.Floating = v);
+                Rebuild();
+            });
+            Row("Workspace", null, Choices(rule.Workspace, v => Config.Set(_ => rule.Workspace = v),
+                Enumerable.Range(0, WindowManager.WorkspaceCount + 1).Select(i => (i, i == 0 ? Lang.T("In uso", "Current") : $"{i}")).ToArray()));
+            if (windows.Screens.Count > 1)
+            {
+                Row(Lang.T("Schermo", "Screen"), null, Choices(rule.Screen, v => Config.Set(_ => rule.Screen = v),
+                    windows.Screens.Select((s, i) => (s.Name, ScreenName(i))).Prepend(("", Lang.T("In uso", "Current"))).ToArray()));
+            }
+            Action(Lang.T("Togli la regola", "Remove the rule"), null, Lang.T("Togli", "Remove"), () =>
+            {
+                _openRule = null;
+                Config.Set(x => x.Rules.Remove(rule));
+                Rebuild();
+            });
+            var last = (FrameworkElement)_page.Children[^1];
+            Dispatcher.BeginInvoke(System.Windows.Threading.DispatcherPriority.Loaded, () => last.BringIntoView());
+        }
+    }
+
+    private static string ScreenName(int index) => index == 0 ? Lang.T("Principale", "Main") : Lang.T($"Schermo {index + 1}", $"Screen {index + 1}");
+
+    private static string Describe(AppRule rule, WindowManager windows)
+    {
+        var parts = new List<string>();
+        if (rule.Floating) parts.Add(Lang.T("Libera", "Floating"));
+        if (rule.Workspace > 0) parts.Add($"Workspace {rule.Workspace}");
+        if (rule.Screen.Length > 0)
+        {
+            int index = windows.Screens.ToList().FindIndex(s => s.Name == rule.Screen);
+            parts.Add(index >= 0 ? ScreenName(index) : Lang.T("Schermo scollegato", "Disconnected screen"));
+        }
+        return parts.Count > 0 ? string.Join(" · ", parts) : Lang.T("Ancora niente da fare: scegli qui sotto", "Nothing to do yet: choose below");
     }
 
     private void BuildPanels()

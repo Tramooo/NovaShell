@@ -57,6 +57,9 @@ Uscendo (`Ctrl+Alt+Shift+Q`) rimette tutto com'era. Non si collega a internet: v
   attiva lì *Non disturbare*.
 - **Tiling** come Hyprland: ogni nuova finestra divide in due quella attiva, e le altre
   scivolano al loro posto.
+- **Tre disposizioni**: spirale, principale e pila (una finestra grande e le altre accanto), colonne. Si sceglie in Impostazioni → Finestre;
+  `Win+Alt+O` la cambia solo nel workspace in uso, fino al riavvio. Su uno schermo verticale si girano per il lato lungo.
+- **Regole per le app** (Impostazioni → Finestre): per ogni programma scegli se resta libero, in quale workspace e su quale schermo si apre.
 - **9 workspace** per ogni schermo, con indicatore nella barra (clic o rotellina per cambiare).
 - **Più schermi**: ognuno ha barra, cornice, pannelli e workspace suoi. Se ne scolleghi uno, le sue finestre passano
   al principale e tornano quando lo ricolleghi.
@@ -92,6 +95,7 @@ Tiling, workspace e tasto `Win` sono attivi solo nelle modalità 2 e 3 (vedi sot
 | `Win+Alt+Invio` | Ingrandisci o ripristina |
 | `Win+Alt+V` | Finestra libera, o di nuovo a riquadro |
 | `Win+Alt+P` | Sospende o riattiva il tiling |
+| `Win+Alt+O` | Cambia disposizione nel workspace in uso |
 | `Win+Q` | Chiudi finestra |
 
 Tranne launcher, frecce e workspace, si cambiano tutte dalle impostazioni. `Win+L` e `Win+G` restano di Windows.

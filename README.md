@@ -40,6 +40,8 @@ Exiting (`Ctrl+Alt+Shift+Q`) puts everything back. It never goes online: see [PR
   `Enter` confirms, `Esc` cancels. Pictures come from `Pictures\Wallpapers` and from Windows, or from a folder you choose in Settings.
 - **Large clock** on the wallpaper, in four positions. You can turn it off in Settings.
 - **Tiling** in a spiral like Hyprland, with windows that slide into place and 9 workspaces on each screen.
+- **Three layouts**: spiral, main and stack, columns. Pick one in Settings → Windows; `Win+Alt+O` changes it in the current workspace only, until restart.
+- **App rules** (Settings → Windows): for each program, choose whether it floats, and which workspace and screen it opens on.
 - **Multiple screens**: each one has its own bar, frame, panels and workspaces.
 - **Windows controls** (keyboard language, network, Bluetooth, volume, battery) in the bar, separate from the icons of background apps.
   Clicking one opens a small panel next to it: network address and speed, paired Bluetooth devices, audio outputs, battery charge. Right-click opens Windows settings. The keyboard volume keys show NovaShell's own panel.
@@ -64,6 +66,7 @@ Exiting (`Ctrl+Alt+Shift+Q`) puts everything back. It never goes online: see [PR
 | `Win+Alt+Enter` | Maximize or restore |
 | `Win+Alt+V` | Float or tile the window |
 | `Win+Alt+P` | Pause or resume tiling |
+| `Win+Alt+O` | Change the layout of the current workspace |
 | `Win+Q` | Close the window |
 | `Ctrl+Alt+Shift+Q` | Exit NovaShell |
 | `Ctrl+Alt+Shift+E` | Exit and reopen explorer |

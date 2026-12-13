@@ -35,6 +35,8 @@ public sealed class ScreenSpace(WindowManager manager, string name)
 {
     public readonly string Name = name;
     internal readonly TileTree[] Trees = Enumerable.Range(0, WindowManager.WorkspaceCount).Select(_ => new TileTree()).ToArray();
+    /// <summary>Disposizioni scelte con la scorciatoia; null per quella delle impostazioni.</summary>
+    internal readonly TileLayout?[] Layouts = new TileLayout?[WindowManager.WorkspaceCount];
     internal readonly ManagedWindow?[] LastFocused = new ManagedWindow?[WindowManager.WorkspaceCount];
     internal IntPtr Monitor;
     internal WindowTools.PixelRect Area, Inner;
@@ -42,7 +44,15 @@ public sealed class ScreenSpace(WindowManager manager, string name)
     internal int Gap;
 
     public int Current { get; internal set; }
-    internal TileTree Tree => Trees[Current];
+    internal TileTree Tree => TreeOf(Current);
+
+    /// <summary>Il workspace, con la sua disposizione aggiornata.</summary>
+    internal TileTree TreeOf(int workspace)
+    {
+        Trees[workspace].Kind = Layouts[workspace] ?? Config.Current.Layout;
+        return Trees[workspace];
+    }
+
     internal bool IsReady => Area.Width > 0 && Area.Height > 0;
 
     public bool IsOccupied(int workspace) => manager.IsOccupied(this, workspace);
@@ -71,6 +81,7 @@ public sealed class WindowManager : IDisposable
     private bool _dragging;
     private WindowTools.PixelRect _dragStart; // non il riquadro: alcune finestre rifiutano di stringersi quanto serve
     private ManagedWindow? _bordered;
+    private TileLayout _layout = Config.Current.Layout;
 
     private static string HiddenFile => Path.Combine(App.DataFolder, "finestre-nascoste.txt");
 
@@ -147,6 +158,12 @@ public sealed class WindowManager : IDisposable
     public void ApplySettings()
     {
         if (_hooks.Count == 0) return;
+        if (_layout != Config.Current.Layout)
+        {
+            // Scelta dalle impostazioni vale ovunque, anche dove se n'era presa un'altra
+            _layout = Config.Current.Layout;
+            foreach (var screen in _known.Values) Array.Clear(screen.Layouts);
+        }
         foreach (var screen in _screens) SetArea(screen, screen.Inner, screen.Scale);
         Arrange();
         UpdateBorder();
@@ -402,11 +419,21 @@ public sealed class WindowManager : IDisposable
 
     private void Add(IntPtr h, ScreenSpace screen)
     {
-        var window = new ManagedWindow(h) { Screen = screen, Workspace = screen.Current, IsMinimized = IsIconic(h) };
-        window.IsEntering = _watchTimer.IsEnabled; // non quelle già aperte all'avvio
+        var rule = RuleFor(h);
+        bool moved = false;
+        if (rule?.Screen is { Length: > 0 } name && _screens.FirstOrDefault(s => s.Name == name) is { IsReady: true } wanted)
+            (moved, screen) = (wanted != screen, wanted);
+        int workspace = rule is { Workspace: > 0 } ? rule.Workspace - 1 : screen.Current;
+
+        var window = new ManagedWindow(h) { Screen = screen, Workspace = workspace, IsMinimized = IsIconic(h) };
+        bool opening = _watchTimer.IsEnabled; // non era già aperta all'avvio
+        window.IsEntering = opening && workspace == screen.Current;
+        if (moved || workspace != screen.Current) window.ChangedAt = Environment.TickCount64;
         _windows[h] = window;
-        if (IsResizable(h)) InsertTile(window);
+        if (IsResizable(h) && rule?.Floating != true) InsertTile(window);
+        if (moved && !window.IsMinimized && (!IsTiling || screen.Trees[workspace].Find(window) == null)) Center(window);
         if (h == WindowTools.GetForegroundWindow()) OnForeground(h);
+        if (workspace != screen.Current) SendAway(window, opening);
 
         // Molti programmi ripristinano la loro posizione appena dopo essersi aperti
         var again = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(500) };
@@ -419,11 +446,67 @@ public sealed class WindowManager : IDisposable
         again.Start();
     }
 
+    private static AppRule? RuleFor(IntPtr h)
+    {
+        if (Config.Current.Rules.Count == 0) return null;
+        string app = AppOf(h);
+        return Config.Current.Rules.FirstOrDefault(r => r.App.Equals(app, StringComparison.OrdinalIgnoreCase));
+    }
+
+    /// <summary>
+    /// La finestra abita in un workspace che non si vede. Se l'ha appena aperta l'utente lo si segue, altrimenti sparisce e basta.
+    /// Windows la porta in primo piano un attimo dopo averla mostrata: per saperlo bisogna aspettare.
+    /// </summary>
+    private void SendAway(ManagedWindow window, bool opening)
+    {
+        void Decide()
+        {
+            if (!_windows.ContainsValue(window) || window.Workspace == window.Screen.Current) return;
+            if (opening && WindowTools.GetForegroundWindow() == window.Handle) SwitchTo(window.Screen, window.Workspace);
+            else
+            {
+                SetShown(window, false);
+                SaveHidden();
+            }
+        }
+        if (!opening)
+        {
+            Decide();
+            return;
+        }
+        var soon = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(150) };
+        soon.Tick += (_, _) =>
+        {
+            soon.Stop();
+            Decide();
+        };
+        soon.Start();
+    }
+
+    /// <summary>Al centro del suo schermo, con la misura che ha se ci sta.</summary>
+    private void Center(ManagedWindow window, int width = 0, int height = 0)
+    {
+        var (area, now) = (window.Screen.Area, VisibleRect(window.Handle));
+        int w = Math.Min(width > 0 ? width : now.Width, area.Width), h = Math.Min(height > 0 ? height : now.Height, area.Height);
+        int x = area.Left + (area.Width - w) / 2, y = area.Top + (area.Height - h) / 2;
+        window.Target = null;
+        Place(window, new WindowTools.PixelRect { Left = x, Top = y, Right = x + w, Bottom = y + h });
+    }
+
+    /// <summary>I programmi con una finestra aperta: processo e nome da mostrare.</summary>
+    public IReadOnlyList<(string app, string name)> OpenApps() =>
+        _windows.Keys.Select(h => (app: AppOf(h), h)).Where(a => a.app.Length > 0)
+            .DistinctBy(a => a.app, StringComparer.OrdinalIgnoreCase).Select(a => (a.app, NameOf(a.h, a.app)))
+            .OrderBy(a => a.Item2, StringComparer.CurrentCultureIgnoreCase).ToList();
+
+    /// <summary>Gli schermi collegati, il principale per primo.</summary>
+    public IReadOnlyList<ScreenSpace> Screens => _screens;
+
     /// <param name="beside">La finestra da dividere in due; altrimenti l'ultima usata.</param>
     private void InsertTile(ManagedWindow window, ManagedWindow? beside = null)
     {
         var screen = window.Screen;
-        var tree = screen.Trees[window.Workspace];
+        var tree = screen.TreeOf(window.Workspace);
         if (IsTiling)
         {
             foreach (var other in tree.Leaves.Select(n => n.Window!).Append(window))
@@ -585,11 +668,7 @@ public sealed class WindowManager : IDisposable
         else
         {
             tree.Remove(window);
-            var area = screen.Area;
-            int w = area.Width * 6 / 10, h = area.Height * 7 / 10;
-            int x = area.Left + (area.Width - w) / 2, y = area.Top + (area.Height - h) / 2;
-            window.Target = null;
-            Place(window, new WindowTools.PixelRect { Left = x, Top = y, Right = x + w, Bottom = y + h });
+            Center(window, screen.Area.Width * 6 / 10, screen.Area.Height * 7 / 10);
         }
         Arrange();
     }
@@ -597,6 +676,15 @@ public sealed class WindowManager : IDisposable
     public void ToggleTiling()
     {
         Config.Set(c => c.Tiling = !c.Tiling);
+    }
+
+    /// <summary>Passa alla disposizione successiva, solo nel workspace in uso.</summary>
+    public void NextLayout()
+    {
+        if (!IsTiling) return;
+        var screen = ActiveScreen;
+        screen.Layouts[screen.Current] = (TileLayout)(((int)screen.Tree.Kind + 1) % Enum.GetValues<TileLayout>().Length);
+        Arrange();
     }
 
     public void SwitchTo(int workspace) => SwitchTo(ActiveScreen, workspace);

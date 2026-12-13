@@ -336,6 +336,7 @@ public partial class App : Application
                 "maximize" => windows.ToggleMaximize,
                 "float" => windows.ToggleFloating,
                 "tiling" => windows.ToggleTiling,
+                "layout" => windows.NextLayout,
                 _ => throw new InvalidOperationException(action.Id),
             };
         }
@@ -363,6 +364,9 @@ public partial class App : Application
 
     public WallpaperService? Wallpaper => _wallpaper;
 
+    /// <summary>Null accanto alla taskbar di Windows, dove le finestre non sono gestite da qui.</summary>
+    public WindowManager? WindowManager => _windows;
+
     /// <summary>Senza explorer lo sfondo è una finestra: l'orologio le sta davanti.</summary>
     public void SendWallpaperToBack()
     {
@@ -388,11 +392,41 @@ public partial class App : Application
         _wallpaperWindows.Clear();
     }
 
+    /// <summary>Se per un istante non trova monitor, .NET inventa uno schermo "DISPLAY" grande quanto tutti insieme.</summary>
+    private static bool IsReal(string deviceName) => deviceName.StartsWith(@"\\.\", StringComparison.Ordinal);
+
+    /// <summary>Un gioco riconosciuto in quell'istante risulta sullo schermo finto: gli angoli della cornice gli resterebbero davanti.</summary>
+    /// <param name="all">Anche quelli già a posto: una cornice appena creata non sa ancora che ci sono.</param>
+    private void FixFullScreenApps(bool all)
+    {
+        var apps = _shellManager!.FullScreenHelper.FullScreenApps;
+        foreach (var app in apps.Where(a => all || !a.screen.IsVirtualScreen && !IsReal(a.screen.DeviceName)).ToList())
+        {
+            apps.Remove(app);
+            if (!app.screen.IsVirtualScreen) app.screen = ScreenInfo.Create(System.Windows.Forms.Screen.FromHandle(app.hWnd));
+            apps.Add(app);
+        }
+    }
+
     /// <summary>Schermo collegato, scollegato o con una risoluzione nuova. Windows ci mette un po' e avvisa più volte.</summary>
     private void OnDisplayChanged(object? sender, EventArgs e) => Dispatcher.BeginInvoke(() => Delay(ref _screenTimer, 1200, () =>
     {
-        if (_shellManager == null || AllScreens() is not { Count: > 0 } screens || Describe(screens) == _screens) return;
+        if (_shellManager == null) return;
+        _shellManager.FullScreenHelper.NotifyScreensChanged(); // .NET tiene in memoria gli schermi letti l'ultima volta
+        var screens = AllScreens();
+        if (screens.Count == 0 || screens.Any(s => !IsReal(s.DeviceName)))
+        {
+            OnDisplayChanged(sender, e); // Windows non ha ancora finito: si riprova tra poco
+            return;
+        }
+        if (Describe(screens) == _screens)
+        {
+            FixFullScreenApps(all: false);
+            foreach (var (frame, _, _) in _surfaces) frame.Realign();
+            return;
+        }
         BuildFrames();
+        FixFullScreenApps(all: true);
         if (IsShellMode && _wallpaper != null) ShowWallpaper();
     }));
 

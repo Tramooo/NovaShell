@@ -45,6 +45,7 @@ internal static class NativeWindows
     [DllImport("user32.dll")] private static extern int GetWindowLong(IntPtr hWnd, int index);
     [DllImport("user32.dll")] private static extern uint GetWindowThreadProcessId(IntPtr hWnd, out uint pid);
     [DllImport("user32.dll", CharSet = CharSet.Unicode)] private static extern int GetClassName(IntPtr hWnd, StringBuilder text, int max);
+    [DllImport("user32.dll", CharSet = CharSet.Unicode)] private static extern int GetWindowText(IntPtr hWnd, StringBuilder text, int max);
     [DllImport("user32.dll")] private static extern bool GetWindowRect(IntPtr hWnd, out PixelRect rect);
     [DllImport("user32.dll")] private static extern bool GetCursorPos(out CursorPoint point);
     [DllImport("user32.dll")] private static extern bool PostMessage(IntPtr hWnd, int msg, IntPtr wParam, IntPtr lParam);
@@ -87,6 +88,45 @@ internal static class NativeWindows
         var name = new StringBuilder(128);
         GetClassName(h, name, name.Capacity);
         return name.ToString();
+    }
+
+    /// <summary>
+    /// Nome del processo. Le app dello Store stanno dentro una finestra di Windows e il loro processo vi entra dopo mezzo secondo:
+    /// per loro è l'identificativo, che c'è da subito.
+    /// </summary>
+    public static string AppOf(IntPtr h)
+    {
+        if (ClassOf(h) == "ApplicationFrameWindow") return ManagedShell.Common.Helpers.ShellHelper.GetAppUserModelIdPropertyForHandle(h) ?? "";
+        try
+        {
+            using var process = System.Diagnostics.Process.GetProcessById((int)ProcessOf(h));
+            return process.ProcessName;
+        }
+        catch (Exception ex) when (ex is ArgumentException or InvalidOperationException)
+        {
+            return ""; // chiuso nel frattempo
+        }
+    }
+
+    /// <summary>Il nome che si legge: quello dichiarato dal programma o, per le app dello Store, il titolo della finestra.</summary>
+    public static string NameOf(IntPtr h, string app)
+    {
+        try
+        {
+            if (ClassOf(h) == "ApplicationFrameWindow")
+            {
+                var title = new StringBuilder(128);
+                GetWindowText(h, title, title.Capacity);
+                return title.Length > 0 ? title.ToString() : app;
+            }
+            using var process = System.Diagnostics.Process.GetProcessById((int)ProcessOf(h));
+            string name = process.MainModule?.FileVersionInfo.FileDescription?.Trim() ?? "";
+            return name.Length == 0 || name.EndsWith(".exe", StringComparison.OrdinalIgnoreCase) ? app : name;
+        }
+        catch (Exception ex) when (ex is ArgumentException or InvalidOperationException or System.ComponentModel.Win32Exception)
+        {
+            return app;
+        }
     }
 
     /// <summary>Finestra principale di un programma, di quelle che compaiono nella barra.</summary>
