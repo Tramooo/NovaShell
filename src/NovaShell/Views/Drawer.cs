@@ -34,7 +34,8 @@ public sealed class Drawer : Window
     private readonly ScreenFrame _frame;
     private readonly AppBarEdge _edge;
     private readonly DrawerAlign _align;
-    private readonly double _length;
+    private double _length;
+    private int? _anchor; // altezza sullo schermo a cui centrarsi, invece dell'allineamento
     private double _depth;
     private readonly DrawerPanel _panel;
     private readonly IDrawerContent _content;
@@ -121,11 +122,31 @@ public sealed class Drawer : Window
         if (IsOpen) Place();
     }
 
+    /// <summary>Premere un pulsante della barra toglie il focus e chiude già il pannello: il clic non deve riaprirlo.</summary>
+    public bool JustClosed => !IsOpen && Environment.TickCount64 - _deactivatedAt <= 500;
+
+    /// <summary>Si apre, o si sposta se è già aperto, all'altezza di un punto dello schermo.</summary>
+    public void OpenAt(int anchor, double length)
+    {
+        (_anchor, _length) = (anchor, length + 2 * DrawerPanel.Radius);
+        if (IsOpen) Place();
+        else
+        {
+            _panel.BeginAnimation(DrawerPanel.ProgressProperty, null); // esce da capo, accanto alla nuova icona
+            Open();
+        }
+    }
+
+    public void SetLength(double length)
+    {
+        _length = length + 2 * DrawerPanel.Radius;
+        if (IsOpen) Place();
+    }
+
     public void Toggle()
     {
         if (IsOpen) CloseDrawer();
-        // Premere il pulsante che l'ha aperto toglie il focus e lo chiude già: il clic non deve riaprirlo
-        else if (Environment.TickCount64 - _deactivatedAt > 500) Open();
+        else if (!JustClosed) Open();
     }
 
     /// <summary>Apre e prende il focus; si chiude con Esc o cliccando altrove.</summary>
@@ -210,6 +231,7 @@ public sealed class Drawer : Window
             DrawerAlign.Center => (available - length) / 2,
             _ => available - length,
         };
+        if (_anchor is { } anchor) start = Math.Clamp(anchor - inner.Top - length / 2, 0, available - length);
 
         var (x, y) = _edge switch
         {

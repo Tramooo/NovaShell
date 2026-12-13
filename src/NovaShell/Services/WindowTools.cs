@@ -20,7 +20,16 @@ public static class WindowTools
 
     private const int GWL_EXSTYLE = -20;
     private const int WS_EX_TRANSPARENT = 0x20, WS_EX_TOOLWINDOW = 0x80, WS_EX_NOACTIVATE = 0x08000000;
-    private const uint SWP_NOACTIVATE = 0x10;
+    private const uint SWP_NOACTIVATE = 0x10, SWP_NOZORDER = 0x4;
+    private const int WM_WINDOWPOSCHANGING = 0x46;
+
+    [StructLayout(LayoutKind.Sequential)]
+    private struct WindowPos
+    {
+        public IntPtr Handle, InsertAfter;
+        public int X, Y, Width, Height;
+        public uint Flags;
+    }
 
     [DllImport("user32.dll")]
     private static extern int GetWindowLong(IntPtr hWnd, int index);
@@ -62,6 +71,21 @@ public static class WindowTools
     {
         IntPtr handle = HandleOf(window);
         SetWindowLong(handle, GWL_EXSTYLE, GetWindowLong(handle, GWL_EXSTYLE) | WS_EX_TOOLWINDOW);
+    }
+
+    /// <summary>La finestra resta dietro a tutte le altre, qualunque cosa succeda.</summary>
+    public static void KeepAtBottom(Window window) => HwndSource.FromHwnd(HandleOf(window))!.AddHook(StayAtBottom);
+
+    private static IntPtr StayAtBottom(IntPtr hwnd, int msg, IntPtr wParam, IntPtr lParam, ref bool handled)
+    {
+        if (msg == WM_WINDOWPOSCHANGING)
+        {
+            var pos = Marshal.PtrToStructure<WindowPos>(lParam);
+            pos.InsertAfter = Bottom;
+            pos.Flags &= ~SWP_NOZORDER;
+            Marshal.StructureToPtr(pos, lParam, false);
+        }
+        return IntPtr.Zero;
     }
 
     public static void Place(Window window, IntPtr after, int x, int y, int width, int height) =>

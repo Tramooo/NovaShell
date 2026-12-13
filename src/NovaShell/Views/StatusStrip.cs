@@ -16,8 +16,8 @@ public sealed class StatusStrip : StackPanel
     private readonly Button _keyboard, _network, _bluetooth, _volume, _battery;
     private SystemStatus? _status;
 
-    /// <summary>Clic sul volume.</summary>
-    public event Action? VolumeClicked;
+    /// <summary>Clic su un'icona che ha un riquadro, con l'altezza dell'icona sullo schermo.</summary>
+    public event Action<Popout, int>? Clicked;
 
     public StatusStrip()
     {
@@ -25,10 +25,10 @@ public sealed class StatusStrip : StackPanel
         var code = (TextBlock)_keyboard.Content;
         code.SetResourceReference(TextBlock.FontFamilyProperty, "DisplayFont");
         (code.FontSize, code.FontWeight) = (11, FontWeights.SemiBold);
-        _network = Add("ms-settings:network-status");
-        _bluetooth = Add("ms-settings:bluetooth");
-        _volume = Add("ms-settings:sound", () => VolumeClicked?.Invoke());
-        _battery = Add("ms-settings:powersleep");
+        _network = Add("ms-settings:network-status", Popout.Network);
+        _bluetooth = Add("ms-settings:bluetooth", Popout.Bluetooth);
+        _volume = Add("ms-settings:sound", Popout.Volume);
+        _battery = Add("ms-settings:powersleep", Popout.Battery);
         _volume.MouseWheel += (_, e) =>
         {
             _status?.ChangeVolume(Math.Sign(e.Delta) * 0.02);
@@ -44,10 +44,17 @@ public sealed class StatusStrip : StackPanel
         Update();
     }
 
-    private Button Add(string settingsPage, Action? click = null)
+    private Button Add(string settingsPage, Popout kind)
+    {
+        Button button = null!;
+        button = Add(settingsPage, () => Clicked?.Invoke(kind, (int)button.PointToScreen(new Point(0, button.ActualHeight / 2)).Y));
+        return button;
+    }
+
+    private Button Add(string settingsPage, Action click)
     {
         void OpenSettings() => Process.Start(new ProcessStartInfo(settingsPage) { UseShellExecute = true });
-        var button = Ui.Button(Ui.Icon("", 15), click ?? OpenSettings, "BarButton");
+        var button = Ui.Button(Ui.Icon("", 15), click, "BarButton");
         (button.Width, button.Height, button.Margin) = (28, 28, new Thickness(0, 1, 0, 1));
         button.MouseRightButtonUp += (_, _) => OpenSettings();
         Children.Add(button);

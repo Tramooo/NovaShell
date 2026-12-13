@@ -34,7 +34,10 @@ Uscendo (`Ctrl+Alt+Shift+Q`) rimette tutto com'era. Non si collega a internet: v
 ## Cosa c'è già
 
 - **Cornice arrotondata** intorno allo schermo: le finestre massimizzate restano dentro.
-- **Sfondo**: è quello di Windows, si cambia dalle impostazioni o con il clic destro sul desktop.
+- **Sfondo**: è quello di Windows. Nel launcher scrivi `>sfondi` per vedere le miniature: scorrendole con le frecce NovaShell prova
+  i loro colori, `Invio` conferma, `Esc` annulla. Prende le immagini da `Immagini\Wallpapers` o `Immagini\Sfondi` e quelle di Windows,
+  oppure da una cartella scelta nelle impostazioni.
+- **Orologio** grande sullo sfondo, in quattro posizioni. Si toglie dalle impostazioni.
 - **Colori automatici**: tutto il tema è ricavato dallo sfondo.
 - **Barra verticale a sinistra** con:
   - pulsante del launcher;
@@ -57,8 +60,9 @@ Uscendo (`Ctrl+Alt+Shift+Q`) rimette tutto com'era. Non si collega a internet: v
 - **9 workspace** per ogni schermo, con indicatore nella barra (clic o rotellina per cambiare).
 - **Più schermi**: ognuno ha barra, cornice, pannelli e workspace suoi. Se ne scolleghi uno, le sue finestre passano
   al principale e tornano quando lo ricolleghi.
-- **Controlli di Windows** nella barra: lingua della tastiera, rete, Bluetooth, volume e batteria. Clic per aprirli, clic destro per le impostazioni,
-  rotellina sul volume per regolarlo. Quello della tastiera passa alla lingua successiva e compare se ne hai più di una; la predefinita si sceglie con il clic destro, in *Impostazioni avanzate della tastiera*. I tasti volume della tastiera mostrano il pannello di NovaShell invece di quello di Windows. Le icone dei programmi in background sono in un gruppo a parte.
+- **Controlli di Windows** nella barra: lingua della tastiera, rete, Bluetooth, volume e batteria. Clic per aprire un riquadro accanto all'icona, clic destro per le impostazioni,
+  rotellina sul volume per regolarlo. I riquadri mostrano indirizzo e velocità della rete, dispositivi Bluetooth associati, uscite audio
+  (clic per cambiarla) e carica della batteria. Quello della tastiera passa alla lingua successiva e compare se ne hai più di una; la predefinita si sceglie con il clic destro, in *Impostazioni avanzate della tastiera*. I tasti volume della tastiera mostrano il pannello di NovaShell invece di quello di Windows. Le icone dei programmi in background sono in un gruppo a parte.
 - **Colori di Windows** presi dallo sfondo: modalità scura e colore principale. Uscendo tornano i tuoi.
 - **Launcher** dal basso (tasto `Win` oppure `Alt+Spazio`): cerca tra tutte le app installate, sia classiche sia dello Store.
   - Frecce per muoverti, `Invio` per aprire, `Esc` per chiudere.
@@ -188,6 +192,9 @@ Le modalità 2 e 3 valgono solo per il tuo utente, dopo esserti disconnesso e ri
 | `Tiling/WindowStage.cs` | Copia in diretta delle finestre mentre si muovono |
 | `Services/SystemStatus.cs` | Rete, Bluetooth, volume e batteria per la barra |
 | `Tiling/TileTree.cs` | Come si divide lo spazio |
+| `Views/StatusStrip.cs`, `PopoutView.cs` | Icone di rete, Bluetooth, volume e batteria e i loro riquadri |
+| `Services/Connections.cs` | Dettagli della rete e dispositivi Bluetooth |
+| `Views/WallpaperPicker.xaml`, `DesktopClock.cs` | Scelta dello sfondo e orologio sul desktop |
 | `Controls/WorkspaceStrip.cs` | Indicatore dei workspace |
 | `Services/Wallpaper.cs` | Legge e cambia lo sfondo di Windows |
 | `App.xaml.cs` | Avvio, modalità shell o sviluppo, scorciatoie, uscita |
@@ -206,7 +213,7 @@ Le modalità 2 e 3 valgono solo per il tuo utente, dopo esserti disconnesso e ri
 
 ## Prossimi passi
 
-- Batteria nel pannello rapido.
+- Visualizzatore della musica sullo sfondo.
 - Notifiche in modalità senza explorer: da verificare.
 
 ## Code signing policy

@@ -141,6 +141,26 @@ public sealed class SettingsWindow : Window
         Section("Desktop");
         Switch(Lang.T("Nascondi le icone", "Hide icons"), Lang.T("Solo finché NovaShell è aperta", "Only while NovaShell is open"), c.HideDesktopIcons, v => Config.Set(x => x.HideDesktopIcons = v));
         Action(Lang.T("Sfondo", "Wallpaper"), Lang.T("Cambia l'immagine del desktop", "Change the desktop picture"), Lang.T("Scegli…", "Choose…"), App.Instance.ChooseWallpaper);
+        Action(Lang.T("Cartella degli sfondi", "Wallpaper folder"), c.WallpaperFolder.Length > 0 ? c.WallpaperFolder
+            : Lang.T("Per sceglierli dal launcher con >sfondi. Ora: Wallpapers o Sfondi dentro Immagini, più quelli di Windows",
+                     "To pick them from the launcher with >wallpaper. Now: Wallpapers inside Pictures, plus the ones from Windows"), Lang.T("Scegli…", "Choose…"), () =>
+        {
+            var dialog = new Microsoft.Win32.OpenFolderDialog { InitialDirectory = Environment.GetFolderPath(Environment.SpecialFolder.MyPictures) };
+            if (dialog.ShowDialog(this) != true) return;
+            Config.Set(x => x.WallpaperFolder = dialog.FolderName);
+            Rebuild();
+        });
+        Switch(Lang.T("Orologio", "Clock"), Lang.T("Grande, sullo sfondo", "Large, on the wallpaper"), c.DesktopClock, v =>
+        {
+            Config.Set(x => x.DesktopClock = v);
+            Rebuild();
+        });
+        if (c.DesktopClock)
+        {
+            Row(Lang.T("Posizione", "Position"), null, Choices(c.ClockPlace, v => Config.Set(x => x.ClockPlace = v),
+                (ClockPlace.Center, Lang.T("Centro", "Centre")), (ClockPlace.TopRight, Lang.T("Alto a destra", "Top right")),
+                (ClockPlace.BottomRight, Lang.T("Basso a destra", "Bottom right")), (ClockPlace.BottomLeft, Lang.T("Basso a sinistra", "Bottom left"))));
+        }
 
         Section(Lang.T("Animazioni", "Animations"));
         Slider(Lang.T("Durata", "Duration"), Lang.T("Per pannelli e finestre. A zero è tutto immediato", "For panels and windows. At zero, everything is instant"), 0, 2, 0.1, c.AnimationScale, v => v.ToString("P0", Lang.Culture),
@@ -209,6 +229,25 @@ public sealed class SettingsWindow : Window
             sure = true;
             label.Text = Lang.T("Premi ancora", "Press again");
         });
+    }
+
+    private StackPanel Choices<T>(T selected, Action<T> choose, params (T value, string name)[] options)
+    {
+        var buttons = new StackPanel { Orientation = Orientation.Horizontal };
+        foreach (var (value, name) in options)
+        {
+            bool current = Equals(value, selected);
+            var button = Ui.Button(Ui.Text(name, 11, current ? "OnAccentBrush" : "TextBrush"), () =>
+            {
+                choose(value);
+                Rebuild();
+            });
+            button.Padding = new Thickness(10, 7, 10, 7);
+            button.Margin = new Thickness(4, 0, 0, 0);
+            button.SetResourceReference(BackgroundProperty, current ? "AccentBrush" : "ContainerHighBrush");
+            buttons.Children.Add(button);
+        }
+        return buttons;
     }
 
     private StackPanel LanguageButtons()

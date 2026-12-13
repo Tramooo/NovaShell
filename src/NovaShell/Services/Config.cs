@@ -1,8 +1,12 @@
 using System.IO;
 using System.Text.Json;
+using System.Text.Json.Serialization;
 using System.Windows.Threading;
 
 namespace NovaShell.Services;
+
+[JsonConverter(typeof(JsonStringEnumConverter<ClockPlace>))]
+public enum ClockPlace { Center, BottomRight, TopRight, BottomLeft }
 
 /// <summary>Preferenze dell'utente, salvate in %LOCALAPPDATA%\NovaShell\impostazioni.json.</summary>
 public sealed class Config
@@ -21,6 +25,10 @@ public sealed class Config
     public double CornerRadius { get; set; } = 22;
     public double AnimationScale { get; set; } = 1;
     public bool HideDesktopIcons { get; set; }
+    /// <summary>Da dove il launcher prende gli sfondi; vuoto per la cartella Immagini e quelli di Windows.</summary>
+    public string WallpaperFolder { get; set; } = "";
+    public bool DesktopClock { get; set; } = true;
+    public ClockPlace ClockPlace { get; set; } = ClockPlace.BottomRight;
 
     // Finestre
     public bool Tiling { get; set; } = true;
@@ -105,6 +113,7 @@ public sealed class Config
             config.AnimationScale = Math.Clamp(config.AnimationScale, 0, 2);
             config.Gap = Math.Clamp(config.Gap, 0, 32);
             config.Shortcuts ??= new();
+            config.WallpaperFolder ??= "";
             return config;
         }
         catch (Exception ex)

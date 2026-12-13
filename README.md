@@ -36,10 +36,13 @@ Exiting (`Ctrl+Alt+Shift+Q`) puts everything back. It never goes online: see [PR
 - **Side bar** with workspaces, open windows, system tray and clock, inside a rounded frame around the screen.
 - **Panels** that slide out of the frame: dashboard (calendar, media, CPU, RAM, disk), quick controls and notifications,
   volume and brightness, session.
-- **Launcher** for classic and Store apps.
+- **Launcher** for classic and Store apps. Type `>wallpaper` to browse wallpapers: NovaShell tries on their colours as you move with the arrows,
+  `Enter` confirms, `Esc` cancels. Pictures come from `Pictures\Wallpapers` and from Windows, or from a folder you choose in Settings.
+- **Large clock** on the wallpaper, in four positions. You can turn it off in Settings.
 - **Tiling** in a spiral like Hyprland, with windows that slide into place and 9 workspaces on each screen.
 - **Multiple screens**: each one has its own bar, frame, panels and workspaces.
-- **Windows controls** (keyboard language, network, Bluetooth, volume, battery) in the bar, separate from the icons of background apps. The keyboard volume keys show NovaShell's own panel.
+- **Windows controls** (keyboard language, network, Bluetooth, volume, battery) in the bar, separate from the icons of background apps.
+  Clicking one opens a small panel next to it: network address and speed, paired Bluetooth devices, audio outputs, battery charge. Right-click opens Windows settings. The keyboard volume keys show NovaShell's own panel.
 - **Colours from the wallpaper**, for NovaShell and, if you want, for Windows too.
 - **Settings** for colours, frame, animations, tiling, panels and shortcuts. Changes apply at once.
 - **English and Italian**: it follows the language of Windows, or you choose in Settings → System.

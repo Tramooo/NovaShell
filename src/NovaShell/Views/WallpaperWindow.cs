@@ -1,7 +1,5 @@
-using System.Runtime.InteropServices;
 using System.Windows;
 using System.Windows.Controls;
-using System.Windows.Interop;
 using System.Windows.Media;
 using ManagedShell.AppBar;
 using NovaShell.Services;
@@ -11,17 +9,6 @@ namespace NovaShell.Views;
 /// <summary>Lo sfondo di uno schermo, sempre dietro a tutte le finestre. Usato solo senza explorer.</summary>
 public sealed class WallpaperWindow : Window
 {
-    private const int WM_WINDOWPOSCHANGING = 0x46;
-    private const uint SWP_NOZORDER = 0x4;
-
-    [StructLayout(LayoutKind.Sequential)]
-    private struct WindowPos
-    {
-        public IntPtr Handle, InsertAfter;
-        public int X, Y, Width, Height;
-        public uint Flags;
-    }
-
     private readonly AppBarScreen _screen;
     private readonly WallpaperService _wallpaper;
     private readonly Image _image = new() { Stretch = Stretch.UniformToFill };
@@ -69,22 +56,15 @@ public sealed class WallpaperWindow : Window
     {
         base.OnSourceInitialized(e);
         WindowTools.MakeDecorative(this, clickThrough: false);
-        HwndSource.FromHwnd(WindowTools.HandleOf(this))!.AddHook(KeepAtBottom);
-
-        var bounds = _screen.Bounds;
-        WindowTools.Place(this, WindowTools.Bottom, bounds.Left, bounds.Top, bounds.Width, bounds.Height);
+        WindowTools.KeepAtBottom(this);
+        SendToBack();
     }
 
-    private static IntPtr KeepAtBottom(IntPtr hwnd, int msg, IntPtr wParam, IntPtr lParam, ref bool handled)
+    /// <summary>Dietro anche all'orologio.</summary>
+    public void SendToBack()
     {
-        if (msg == WM_WINDOWPOSCHANGING)
-        {
-            var pos = Marshal.PtrToStructure<WindowPos>(lParam);
-            pos.InsertAfter = WindowTools.Bottom;
-            pos.Flags &= ~SWP_NOZORDER;
-            Marshal.StructureToPtr(pos, lParam, false);
-        }
-        return IntPtr.Zero;
+        var bounds = _screen.Bounds;
+        WindowTools.Place(this, WindowTools.Bottom, bounds.Left, bounds.Top, bounds.Width, bounds.Height);
     }
 
     protected override void OnClosed(EventArgs e)

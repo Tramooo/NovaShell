@@ -105,6 +105,24 @@ public sealed class SystemStatus : IDisposable
         Changed?.Invoke();
     }
 
+    public void SetVolume(double level)
+    {
+        _audio.SetLevel(level);
+        Volume = _audio.Read();
+        Changed?.Invoke();
+    }
+
+    /// <summary>L'uscita predefinita è appena cambiata.</summary>
+    public void ReconnectAudio()
+    {
+        _audio.Connect();
+        Volume = _audio.Read();
+        Changed?.Invoke();
+    }
+
+    /// <summary>Quanto dura ancora la batteria; null finché Windows non lo sa.</summary>
+    public static TimeSpan? BatteryLeft => GetSystemPowerStatus(out var s) && s.Life > 0 ? TimeSpan.FromSeconds(s.Life) : null;
+
     public void ToggleMute()
     {
         if (Volume is not var (_, muted)) return;

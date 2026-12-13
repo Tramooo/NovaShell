@@ -185,7 +185,7 @@ public partial class App : Application
             }
             frame.Show();
             frame.ShowUnseen(_notifications!.HasUnseen);
-            var drawers = new Drawers(frame, _notifications);
+            var drawers = new Drawers(frame, _notifications, _status!);
             frame.AttachDrawers(drawers);
             _surfaces.Add((frame, drawers, space));
         }
@@ -360,6 +360,14 @@ public partial class App : Application
     public void ToggleDashboard() => ActiveDrawers?.ToggleDashboard();
     public void ToggleQuick() => ActiveDrawers?.ToggleQuick();
     public void ToggleSession() => ActiveDrawers?.ToggleSession();
+
+    public WallpaperService? Wallpaper => _wallpaper;
+
+    /// <summary>Senza explorer lo sfondo è una finestra: l'orologio le sta davanti.</summary>
+    public void SendWallpaperToBack()
+    {
+        foreach (var window in _wallpaperWindows) window.SendToBack();
+    }
 
     public void ChooseWallpaper() => _wallpaper?.Choose();
 

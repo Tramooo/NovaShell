@@ -49,7 +49,7 @@ public partial class SideBar : AppBarWindow
         TaskList.ItemsSource = windows;
 
         Status.Attach(status);
-        Status.VolumeClicked += () => Drawers?.ToggleLevels();
+        Status.Clicked += (kind, anchor) => Drawers?.TogglePopout(kind, anchor);
         if (screen.Primary) // come fa Windows, le icone dei programmi stanno su uno schermo solo
         {
             WindowsIcons.ItemsSource = IconsWhere(shellManager, SystemStatus.IsWindowsIcon);

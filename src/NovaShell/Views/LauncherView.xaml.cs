@@ -6,17 +6,34 @@ using NovaShell.Services;
 
 namespace NovaShell.Views;
 
+/// <summary>Un comando del launcher: si cercano scrivendo ">".</summary>
+public sealed record LauncherCommand(string Glyph, string Name, string Keyword, Action Run);
+
 public partial class LauncherView : UserControl, IDrawerContent
 {
     // In comune tra gli schermi: l'elenco è lo stesso
     private static List<AppEntry> _apps = new();
     private static bool _loading;
 
+    private readonly LauncherCommand[] _commands;
+
+    private static string WallpaperWord => Lang.T("sfondi", "wallpaper");
+
     public event Action? CloseRequested;
 
     public LauncherView()
     {
         InitializeComponent();
+        Wallpapers.Applied += () => CloseRequested?.Invoke();
+        _commands =
+        [
+            new("\uEB9F", Lang.T("Cambia sfondo", "Change wallpaper"), WallpaperWord, ShowWallpapers),
+            new("\uE713", Lang.T("Impostazioni di NovaShell", "NovaShell settings"), Lang.T("impostazioni", "settings"), () =>
+            {
+                CloseRequested?.Invoke();
+                App.Instance.ShowSettings();
+            }),
+        ];
         LoadApps(); // subito, così la prima apertura è già pronta
     }
 
@@ -29,9 +46,31 @@ public partial class LauncherView : UserControl, IDrawerContent
         LoadApps();
     }
 
-    public void OnClosed()
+    public void OnClosed() => Wallpapers.Close();
+
+    // ---------- Comandi ----------
+
+    private void ShowWallpapers()
     {
+        SearchBox.Text = $">{WallpaperWord} ";
+        SearchBox.CaretIndex = SearchBox.Text.Length;
     }
+
+    private void Wallpapers_Click(object sender, RoutedEventArgs e)
+    {
+        if (Wallpapers.IsOpen) SearchBox.Text = "";
+        else ShowWallpapers();
+        SearchBox.Focus();
+    }
+
+    /// <summary>Quello che segue ">sfondi" o ">wallpaper", in qualunque lingua sia l'interfaccia; null se è un'altra ricerca.</summary>
+    private static string? WallpaperQuery(string text)
+    {
+        var words = text.StartsWith('>') ? text[1..].TrimStart().Split(' ', 2) : [];
+        return words.Length > 0 && words[0].ToLowerInvariant() is "sfondi" or "sfondo" or "wallpaper" or "wallpapers"
+            ? words.ElementAtOrDefault(1)?.Trim() ?? "" : null;
+    }
+
 
     /// <summary>Legge app e icone su un thread a parte, per non disturbare l'animazione di apertura.</summary>
     private void LoadApps()
@@ -71,9 +110,25 @@ public partial class LauncherView : UserControl, IDrawerContent
     private void ApplyFilter()
     {
         string query = SearchBox.Text.Trim();
-        IEnumerable<AppEntry> filtered = _apps;
+        string? wallpapers = WallpaperQuery(SearchBox.Text);
+        Wallpapers.Visibility = wallpapers != null ? Visibility.Visible : Visibility.Collapsed;
+        Results.Visibility = wallpapers == null ? Visibility.Visible : Visibility.Collapsed;
+        if (wallpapers != null)
+        {
+            EmptyMessage.Visibility = Visibility.Collapsed;
+            Wallpapers.Open();
+            Wallpapers.Filter(wallpapers);
+            return;
+        }
+        Wallpapers.Close();
 
-        if (query.Length > 0)
+        IEnumerable<object> filtered = _apps;
+        if (query.StartsWith('>'))
+        {
+            string word = query[1..].TrimStart();
+            filtered = _commands.Where(c => c.Keyword.StartsWith(word, StringComparison.CurrentCultureIgnoreCase) || (word.Length > 0 && Score(c.Name, word) > 0));
+        }
+        else if (query.Length > 0)
         {
             filtered = _apps
                 .Select(a => (app: a, score: Score(a.Name, query)))
@@ -106,6 +161,7 @@ public partial class LauncherView : UserControl, IDrawerContent
 
     private void LaunchSelected()
     {
+        if (Results.SelectedItem is LauncherCommand command) command.Run();
         if (Results.SelectedItem is not AppEntry app) return;
         CloseRequested?.Invoke();
         AppCatalog.Launch(app);
@@ -119,6 +175,11 @@ public partial class LauncherView : UserControl, IDrawerContent
 
     private void View_PreviewKeyDown(object sender, KeyEventArgs e)
     {
+        if (Wallpapers.IsOpen)
+        {
+            e.Handled = Wallpapers.OnKey(e.Key);
+            return;
+        }
         switch (e.Key)
         {
             case Key.Enter: LaunchSelected(); break;
@@ -140,6 +201,6 @@ public partial class LauncherView : UserControl, IDrawerContent
     {
         // Solo se il clic è su una voce, non sulla barra di scorrimento
         if (e.ChangedButton == MouseButton.Left
-            && (e.OriginalSource as FrameworkElement)?.DataContext is AppEntry) LaunchSelected();
+            && (e.OriginalSource as FrameworkElement)?.DataContext is AppEntry or LauncherCommand) LaunchSelected();
     }
 }

@@ -7,11 +7,12 @@ namespace NovaShell.Views;
 /// <summary>Tutti i pannelli di uno schermo e i bordi da cui escono. Ne resta aperto uno alla volta.</summary>
 public sealed class Drawers
 {
-    private readonly Drawer _launcher, _dashboard, _levels, _session, _quick, _banner;
+    private readonly Drawer _launcher, _dashboard, _levels, _session, _quick, _banner, _popout;
+    private readonly PopoutView _popoutView;
     private readonly QuickView _quickView;
     private readonly LevelsView _levelsView;
 
-    public Drawers(ScreenFrame frame, NotificationService notifications)
+    public Drawers(ScreenFrame frame, NotificationService notifications, SystemStatus status)
     {
         var levels = _levelsView = new LevelsView(frame.Screen);
         _launcher = new Drawer(frame, AppBarEdge.Bottom, new LauncherView(), length: 560, depth: 470);
@@ -21,6 +22,9 @@ public sealed class Drawers
 
         _quickView = new QuickView(notifications);
         _quick = new Drawer(frame, AppBarEdge.Right, _quickView, QuickView.Length, QuickView.Depth);
+        _popoutView = new PopoutView(status);
+        _popout = new Drawer(frame, AppBarEdge.Left, _popoutView, length: 200, PopoutView.Depth);
+        _popoutView.Resized += () => _popout.SetLength(_popoutView.NeededHeight);
         var banner = new BannerView(notifications);
         _banner = new Drawer(frame, AppBarEdge.Right, banner, BannerView.Length, BannerView.Depth, DrawerAlign.Start);
         _showBanner = item =>
@@ -45,11 +49,10 @@ public sealed class Drawers
     private readonly Action<NotificationItem> _showBanner;
 
     /// <summary>L'avviso non c'è: può stare insieme agli altri.</summary>
-    private Drawer[] All => [_launcher, _dashboard, _levels, _session, _quick];
+    private Drawer[] All => [_launcher, _dashboard, _levels, _session, _quick, _popout];
 
     public void ToggleLauncher() => Toggle(_launcher);
     public void ToggleDashboard() => Toggle(_dashboard);
-    public void ToggleLevels() => Toggle(_levels);
 
     /// <summary>Il volume è appena cambiato dalla tastiera.</summary>
     public void ShowLevels()
@@ -64,6 +67,21 @@ public sealed class Drawers
     {
         _banner.CloseDrawer();
         Toggle(_quick);
+    }
+
+    /// <param name="anchor">Altezza sullo schermo dell'icona premuta.</param>
+    public void TogglePopout(Popout kind, int anchor)
+    {
+        CloseOthers(_popout);
+        bool same = _popoutView.Kind == kind;
+        if (same && _popout.JustClosed) return;
+        if (same && _popout.IsOpen)
+        {
+            _popout.CloseDrawer();
+            return;
+        }
+        _popoutView.Show(kind);
+        _popout.OpenAt(anchor, _popoutView.NeededHeight);
     }
 
     private void Toggle(Drawer drawer)

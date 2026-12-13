@@ -22,20 +22,49 @@ public static class Theme
 
     public static void ApplyFrom(string? wallpaperPath)
     {
-        double hue = DefaultHue, strength = 0.6;
-        if (!Config.Current.AutoColor) (hue, strength) = (Config.Current.Hue, 1);
-        else if (wallpaperPath != null)
+        var (hue, strength) = ColorOf(wallpaperPath);
+        ApplyToShell(hue, strength);
+        if (SyncWindows)
+        {
+            double[] lightness = [0.91, 0.83, 0.74, 0.60, 0.50, 0.40, 0.30];
+            WindowsColors.Apply(lightness.Select(l => FromOklch(l, 0.105 * strength, hue, 255)).ToArray());
+        }
+    }
+
+    /// <summary>Prova i colori di un'immagine solo su NovaShell, senza toccare quelli di Windows.</summary>
+    public static void Try(BitmapSource image)
+    {
+        if (!Config.Current.AutoColor) return;
+        var (hue, strength) = DominantHue(image);
+        ApplyToShell(hue, strength);
+    }
+
+    /// <summary>Toglie la prova.</summary>
+    public static void EndTry(string? wallpaperPath)
+    {
+        var (hue, strength) = ColorOf(wallpaperPath);
+        ApplyToShell(hue, strength);
+    }
+
+    private static (double hue, double strength) ColorOf(string? wallpaperPath)
+    {
+        if (!Config.Current.AutoColor) return (Config.Current.Hue, 1);
+        if (wallpaperPath != null)
         {
             try
             {
-                (hue, strength) = DominantHue(ImageLoader.Load(wallpaperPath, 96));
+                return DominantHue(ImageLoader.Load(wallpaperPath, 96));
             }
             catch (Exception ex)
             {
                 App.Log("Colori non ricavati dallo sfondo", ex);
             }
         }
+        return (DefaultHue, 0.6);
+    }
 
+    private static void ApplyToShell(double hue, double strength)
+    {
         // Nome risorsa, luminosità, saturazione
         Set("SurfaceBrush", 0.18, 0.018, hue, strength);       // cornice e barra
         Set("ContainerBrush", 0.235, 0.024, hue, strength);    // gruppi dentro la barra, pannelli
@@ -49,11 +78,6 @@ public static class Theme
         Set("HoverBrush", 0.90, 0.03, hue, strength, alpha: 28);
 
         Accent = ((SolidColorBrush)Application.Current.Resources["AccentBrush"]).Color;
-        if (SyncWindows)
-        {
-            double[] lightness = [0.91, 0.83, 0.74, 0.60, 0.50, 0.40, 0.30];
-            WindowsColors.Apply(lightness.Select(l => FromOklch(l, 0.105 * strength, hue, 255)).ToArray());
-        }
         Changed?.Invoke();
     }
 

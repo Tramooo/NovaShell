@@ -24,6 +24,7 @@ public sealed class ScreenFrame
     private readonly SideBar _bar;
     private readonly EdgeStrip _top, _right, _bottom;
     private readonly CornerWindow[] _corners;
+    private readonly DesktopClock _clock;
     private bool _layoutPending;
 
     /// <summary>Il mouse si è fermato nella parte centrale di un bordo.</summary>
@@ -63,6 +64,8 @@ public sealed class ScreenFrame
         _bottom = new EdgeStrip(shell, screen, AppBarEdge.Bottom);
         _corners = [new CornerWindow(0), new CornerWindow(90), new CornerWindow(180), new CornerWindow(270)];
 
+        _clock = new DesktopClock(this);
+
         foreach (Window edge in new Window[] { _bar, _top, _right, _bottom })
         {
             edge.LocationChanged += (_, _) => QueueLayout();
@@ -90,6 +93,7 @@ public sealed class ScreenFrame
 
     public void Close()
     {
+        _clock.Close();
         foreach (var corner in _corners) corner.Close();
         foreach (AppBarWindow edge in new AppBarWindow[] { _top, _right, _bottom, _bar })
         {
@@ -107,6 +111,7 @@ public sealed class ScreenFrame
             _layoutPending = false;
             if (!_bar.IsLoaded) return;
             PlaceCorners();
+            _clock.Apply();
             LayoutChanged?.Invoke();
         });
     }

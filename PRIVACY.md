@@ -12,6 +12,9 @@ This data stays on your PC:
 - **Media being played**: title, artist and cover, read from Windows for the dashboard. In memory only.
 - **Open windows and installed apps**: needed by the bar, tiling and launcher.
 - **Images of your windows**: while windows move, NovaShell shows a copy of them. In memory only, for less than a second.
+- **Network, Bluetooth and audio**: network name, local address, traffic speed, names of paired devices and audio outputs, read from Windows
+  for the bar and its panels. In memory only.
+- **Wallpapers**: NovaShell lists the pictures in the wallpaper folder, only while you are choosing one.
 - **Win and volume keys**: NovaShell intercepts the keyboard to recognise them. It does not record what you type.
 - **Files in `%LOCALAPPDATA%\NovaShell`**: settings, error log and what is needed to put Windows back as it was.
   The *Uninstall* button deletes them.
@@ -28,6 +31,9 @@ Questi dati restano sul tuo PC:
 - **Musica in riproduzione**: titolo, artista e copertina, letti da Windows per la dashboard. Solo in memoria.
 - **Finestre aperte e app installate**: servono a barra, tiling e launcher.
 - **Immagini delle finestre**: mentre le finestre si muovono NovaShell ne mostra una copia. Solo in memoria, per meno di un secondo.
+- **Rete, Bluetooth e audio**: nome della rete, indirizzo locale, velocità del traffico, nomi dei dispositivi associati e delle uscite audio,
+  letti da Windows per la barra e i suoi riquadri. Solo in memoria.
+- **Sfondi**: NovaShell elenca le immagini nella cartella degli sfondi, solo mentre ne scegli uno.
 - **Tasto Win e tasti volume**: NovaShell intercetta la tastiera per riconoscerli. Non registra ciò che scrivi.
 - **File in `%LOCALAPPDATA%\NovaShell`**: impostazioni, log degli errori e quanto serve a rimettere Windows com'era.
   Il pulsante *Disinstalla* li cancella.
