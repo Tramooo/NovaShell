@@ -17,7 +17,7 @@ internal static class NativeWindows
     private const int WS_CAPTION = 0xC00000, WS_THICKFRAME = 0x40000, WS_MAXIMIZEBOX = 0x10000;
     private const int WS_EX_TOOLWINDOW = 0x80, WS_EX_APPWINDOW = 0x40000, WS_EX_NOACTIVATE = 0x8000000;
     private const uint SWP_NOSIZE = 1, SWP_NOMOVE = 2, SWP_NOZORDER = 4, SWP_NOACTIVATE = 0x10, SWP_ASYNC = 0x4000;
-    private const int DWMWA_EXTENDED_FRAME_BOUNDS = 9, DWMWA_CLOAKED = 14, DWMWA_BORDER_COLOR = 34;
+    private const int DWMWA_TRANSITIONS_FORCEDISABLED = 3, DWMWA_EXTENDED_FRAME_BOUNDS = 9, DWMWA_CLOAKED = 14, DWMWA_BORDER_COLOR = 34;
 
     public delegate void WinEventProc(IntPtr hook, uint ev, IntPtr hWnd, int obj, int child, uint thread, uint time);
     private delegate bool EnumProc(IntPtr hWnd, IntPtr lParam);
@@ -232,6 +232,29 @@ internal static class NativeWindows
     {
         SendInput(1, new byte[40], 40); // INPUT di tipo mouse, senza movimento
         SetForegroundWindow(h);
+    }
+
+    /// <summary>
+    /// La nasconde di colpo. Windows altrimenti la fa sfumare per un paio di decimi, quando risulta già nascosta:
+    /// cambiando workspace si rivedrebbe per un attimo quella di prima.
+    /// </summary>
+    public static void Hide(IntPtr h)
+    {
+        SetTransitions(h, false);
+        ShowWindowAsync(h, SW_HIDE);
+    }
+
+    /// <summary>La mostra di nuovo, con le sue animazioni.</summary>
+    public static void Show(IntPtr h, int command = SW_SHOWNA)
+    {
+        SetTransitions(h, true);
+        ShowWindowAsync(h, command);
+    }
+
+    private static void SetTransitions(IntPtr h, bool enabled)
+    {
+        uint disabled = enabled ? 0u : 1u;
+        DwmSetWindowAttribute(h, DWMWA_TRANSITIONS_FORCEDISABLED, ref disabled, 4);
     }
 
     /// <summary>Colore del bordo sottile di Windows 11; null per quello normale.</summary>

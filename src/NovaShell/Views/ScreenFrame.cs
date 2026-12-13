@@ -169,6 +169,12 @@ public sealed class EdgeStrip : AppBarWindow
 
     private void CheckHover(bool horizontal, AppBarEdge edge)
     {
+        if (Services.WinMouseService.IsPressed)
+        {
+            // Arrivato qui trascinando un workspace: non si apre nulla, nemmeno lasciando il tasto, finché il mouse non esce e rientra
+            _hoverTimer.Stop();
+            return;
+        }
         var mouse = Mouse.GetPosition(this);
         double along = horizontal ? mouse.X / ActualWidth : mouse.Y / ActualHeight;
         bool pressed = Mouse.LeftButton == MouseButtonState.Pressed; // per esempio trascinando una finestra

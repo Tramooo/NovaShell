@@ -50,6 +50,7 @@ public sealed class DesktopClock : Window
 
         _timer.Tick += (_, _) => Refresh();
         Config.Changed += Apply;
+        Tiling.WindowManager.Reappeared += SendToBack;
     }
 
     protected override void OnSourceInitialized(EventArgs e)
@@ -114,10 +115,17 @@ public sealed class DesktopClock : Window
         App.Instance.SendWallpaperToBack();
     }
 
+    /// <summary>Dietro a tutte le finestre, ma davanti allo sfondo.</summary>
+    private void SendToBack()
+    {
+        if (IsVisible) Place();
+    }
+
     protected override void OnClosed(EventArgs e)
     {
         _timer.Stop();
         Config.Changed -= Apply;
+        Tiling.WindowManager.Reappeared -= SendToBack;
         base.OnClosed(e);
     }
 }

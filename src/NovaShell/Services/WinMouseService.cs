@@ -39,10 +39,14 @@ public sealed class WinMouseService
     private readonly WinKeyService _keys;
     private readonly Queue<(long at, int y)> _recent = new();
     private IntPtr _hook;
-    private bool _pressed, _dragging, _winDown;
+    private static volatile bool _pressed;
+    private bool _dragging, _winDown;
     private int _startY, _wheel, _offset;
     private long _steppedAt;
     private int _movePending;
+
+    /// <summary>Il tasto centrale è premuto per un gesto. Windows non lo sa: ai programmi quel clic non arriva.</summary>
+    public static bool IsPressed => _pressed;
 
     /// <summary>Rotellina: +1 per il workspace successivo, -1 per il precedente; vero se va portata anche la finestra.</summary>
     public Action<int, bool>? Step { get; set; }

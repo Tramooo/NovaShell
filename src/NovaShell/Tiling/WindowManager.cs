@@ -80,6 +80,7 @@ public sealed class WindowManager : IDisposable
     private readonly WindowAnimator _animator = new();
     private readonly WorkspaceSlider _slider = new();
     private Slide? _slide;
+    private long _shownAt; // ultima volta che è riapparso un workspace
     private ScreenSpace? _swiped; // schermo su cui si sta trascinando con il mouse
     private bool _dragging;
     private WindowTools.PixelRect _dragStart; // non il riquadro: alcune finestre rifiutano di stringersi quanto serve
@@ -92,6 +93,9 @@ public sealed class WindowManager : IDisposable
 
     /// <summary>Workspace attivo o finestre presenti cambiati.</summary>
     public event Action? Changed;
+
+    /// <summary>Sono riapparse delle finestre. Alcune (il Terminale) tornano in fondo, anche dietro a ciò che sta sullo sfondo.</summary>
+    public static event Action? Reappeared;
 
     public WindowManager()
     {
@@ -363,6 +367,7 @@ public sealed class WindowManager : IDisposable
         }
         _ignored.RemoveWhere(h => !IsWindow(h));
 
+        if (now - _shownAt < 1000) Reappeared?.Invoke();
         if (wanted != null) SwitchTo(wanted.Screen, wanted.Workspace);
         else if (changed)
         {
@@ -723,6 +728,7 @@ public sealed class WindowManager : IDisposable
     private List<IntPtr> Show(ScreenSpace screen, int workspace, ManagedWindow? except = null)
     {
         var entering = new List<IntPtr>();
+        _shownAt = Environment.TickCount64;
         foreach (var window in On(screen, workspace))
         {
             // Non IsIconic: appena mostrate alcune (il Terminale) risultano ridotte a icona per un attimo
@@ -824,6 +830,7 @@ public sealed class WindowManager : IDisposable
         var hidden = HideOthers(slide.Screen, slide.Shown);
         if (now) _slider.Stop();
         else _slider.Close(hidden);
+        _shownAt = Environment.TickCount64; // trascinando, sono riapparse da chissà quanto
         _scanTimer.Start(); // quello che è successo intanto
     }
 
@@ -895,8 +902,8 @@ public sealed class WindowManager : IDisposable
         if (shown)
         {
             // Il Terminale, nascosto, si riduce a icona da solo: chiedendogli di tornare com'era non perde tempo ad accorgersene
-            ShowWindowAsync(window.Handle, IsIconic(window.Handle) && !window.IsMinimized ? SW_SHOWNOACTIVATE : SW_SHOWNA);
-            foreach (IntPtr dialog in window.HiddenDialogs) ShowWindowAsync(dialog, SW_SHOWNA);
+            NativeWindows.Show(window.Handle, IsIconic(window.Handle) && !window.IsMinimized ? SW_SHOWNOACTIVATE : SW_SHOWNA);
+            foreach (IntPtr dialog in window.HiddenDialogs) NativeWindows.Show(dialog);
             window.HiddenDialogs.Clear();
         }
         else
@@ -904,9 +911,9 @@ public sealed class WindowManager : IDisposable
             foreach (IntPtr dialog in VisibleOwned(window.Handle))
             {
                 if (!window.HiddenDialogs.Contains(dialog)) window.HiddenDialogs.Add(dialog);
-                ShowWindowAsync(dialog, SW_HIDE);
+                Hide(dialog);
             }
-            ShowWindowAsync(window.Handle, SW_HIDE);
+            Hide(window.Handle);
         }
     }
 
@@ -934,7 +941,7 @@ public sealed class WindowManager : IDisposable
                 // Il processo evita di mostrare una finestra nuova che ha riusato lo stesso numero
                 var parts = line.Split(' ');
                 if (parts.Length == 2 && long.TryParse(parts[0], out long h) && ProcessOf(new IntPtr(h)).ToString() == parts[1])
-                    ShowWindowAsync(new IntPtr(h), SW_SHOWNA);
+                    NativeWindows.Show(new IntPtr(h));
             }
             File.Delete(HiddenFile);
         }

@@ -62,7 +62,7 @@ public sealed class WinKeyService : IDisposable
     private readonly HookProc _proc; // tiene vivo il delegato finché Windows lo usa
     private Dispatcher? _dispatcher;
     private IntPtr _hook;
-    private bool _aloneSoFar, _winDown;
+    private bool _aloneSoFar, _used, _winDown;
     private volatile IReadOnlyDictionary<(ModifierKeys, Key), Action> _shortcuts;
     private volatile Action<Shortcut?>? _capture;
     private readonly Dispatcher _ui = Dispatcher.CurrentDispatcher;
@@ -141,18 +141,20 @@ public sealed class WinKeyService : IDisposable
                 if (down)
                 {
                     if (!isWin) _aloneSoFar = false;
-                    else if (!IsDown((int)key.Vk)) _aloneSoFar = !IsDown(VK_SHIFT) && !IsDown(VK_CONTROL) && !IsDown(VK_MENU);
+                    else if (!IsDown((int)key.Vk)) (_aloneSoFar, _used) = (!IsDown(VK_SHIFT) && !IsDown(VK_CONTROL) && !IsDown(VK_MENU), false);
                 }
-                else if (isWin && _aloneSoFar)
+                else if (isWin && (_aloneSoFar || _used))
                 {
-                    _aloneSoFar = false;
-                    var inputs = new[]
-                    {
-                        // Un tasto neutro mentre Win è premuto: Windows la considera una combinazione e non apre Start
+                    KeyInput[] inputs =
+                    [
+                        // Un tasto neutro mentre Win è premuto: Windows la considera una combinazione e non apre Start.
+                        // Va mandato adesso anche se Win è già servito: con il mouse la tastiera continua a ripetere Win,
+                        // e ogni ripetizione cancella quello di prima
                         Press(VK_NEUTRAL, 0), Press(VK_NEUTRAL, KEYEVENTF_KEYUP),
                         Press((ushort)key.Vk, KEYEVENTF_KEYUP | KEYEVENTF_EXTENDEDKEY),
-                        Press(_signalKey, 0), Press(_signalKey, KEYEVENTF_KEYUP),
-                    };
+                        .. _aloneSoFar ? new[] { Press(_signalKey, 0), Press(_signalKey, KEYEVENTF_KEYUP) } : [],
+                    ];
+                    _aloneSoFar = _used = false;
                     // Trattiene il rilascio originale: lo sostituisce quello in coda
                     if (SendInput((uint)inputs.Length, inputs, Marshal.SizeOf<KeyInput>()) == inputs.Length) return 1;
                 }
@@ -210,7 +212,7 @@ public sealed class WinKeyService : IDisposable
     /// <summary>Win è servito a qualcosa. Windows vede solo lui premuto: senza un altro tasto aprirebbe Start al rilascio.</summary>
     internal void Use()
     {
-        _aloneSoFar = false;
+        (_aloneSoFar, _used) = (false, true);
         var neutral = new[] { Press(VK_NEUTRAL, 0), Press(VK_NEUTRAL, KEYEVENTF_KEYUP) };
         SendInput((uint)neutral.Length, neutral, Marshal.SizeOf<KeyInput>());
     }
