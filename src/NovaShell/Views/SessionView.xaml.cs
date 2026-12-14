@@ -43,6 +43,6 @@ public partial class SessionView : UserControl, IDrawerContent
     private void RestoreExplorer_Click(object sender, RoutedEventArgs e) => App.Instance.RestoreExplorerAndExit();
     private void Exit_Click(object sender, RoutedEventArgs e) => App.Instance.ExitShell();
 
-    private static void RunShutdown(string args) =>
+    internal static void RunShutdown(string args) =>
         Process.Start(new ProcessStartInfo("shutdown.exe", args) { CreateNoWindow = true, UseShellExecute = false });
 }

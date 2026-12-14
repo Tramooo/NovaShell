@@ -31,6 +31,11 @@ public sealed class ManagedWindow(IntPtr handle)
     internal long PlacedAt;
 }
 
+/// <param name="App">Processo o identificativo, come nelle regole.</param>
+/// <param name="Id">Identificativo per Windows, come nell'elenco delle app; può essere vuoto.</param>
+/// <param name="Workspace">Da 1 a 9; 0 per quello a scomparsa.</param>
+public sealed record OpenWindow(IntPtr Handle, string App, string Id, string Name, string Title, int Workspace);
+
 /// <summary>Uno schermo: ha i suoi workspace, indipendenti da quelli degli altri.</summary>
 public sealed class ScreenSpace(WindowManager manager, string name)
 {
@@ -546,6 +551,32 @@ public sealed partial class WindowManager : IDisposable
         _windows.Keys.Select(h => (app: AppOf(h), h)).Where(a => a.app.Length > 0)
             .DistinctBy(a => a.app, StringComparer.OrdinalIgnoreCase).Select(a => (a.app, NameOf(a.h, a.app)))
             .OrderBy(a => a.Item2, StringComparer.CurrentCultureIgnoreCase).ToList();
+
+    /// <summary>Tutte le finestre, anche di altri workspace o a icona, per cercarle dal launcher.</summary>
+    public IReadOnlyList<OpenWindow> OpenWindows() => _windows.Values.Select(w =>
+    {
+        string app = AppOf(w.Handle);
+        // Il nome di un programma si legge dal suo file: basta una volta. Quello delle app dello Store è il titolo, che cambia
+        if (app.Contains('!') || !_names.TryGetValue(app, out string? name))
+        {
+            name = NameOf(w.Handle, app);
+            if (!app.Contains('!')) _names[app] = name;
+        }
+        return new OpenWindow(w.Handle, app, app == "explorer" ? "Microsoft.Windows.Explorer" : IdOf(w.Handle), name, TitleOf(w.Handle), w.Workspace == Aside ? 0 : w.Workspace + 1);
+    }).Where(w => w.App.Length > 0).ToList();
+
+    private readonly Dictionary<string, string> _names = new(StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>Porta l'utente alla finestra, dovunque sia.</summary>
+    public void GoTo(IntPtr h)
+    {
+        if (_dragging || !_windows.TryGetValue(h, out var window)) return;
+        window.Screen.LastFocused[window.Workspace] = window; // sarà lei quella attiva, arrivando
+        if (window.Workspace != Aside) SwitchTo(window.Screen, window.Workspace);
+        else if (_aside == null) OpenAside(ActiveScreen);
+        if (IsIconic(h)) ShowWindowAsync(h, SW_RESTORE);
+        Focus(h);
+    }
 
     /// <summary>Gli schermi collegati, il principale per primo.</summary>
     public IReadOnlyList<ScreenSpace> Screens => _screens;

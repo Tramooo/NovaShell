@@ -84,24 +84,21 @@ public static class AppCatalog
         return false;
     }
 
-    public static ImageSource? LoadIcon(AppEntry app)
+    public static ImageSource? LoadIcon(AppEntry app) => LoadIcon(@"shell:AppsFolder\" + app.ParsingName);
+
+    /// <param name="path">Un file, oppure un elemento di shell:AppsFolder.</param>
+    public static ImageSource? LoadIcon(string path)
     {
         IntPtr pidl = IntPtr.Zero, hIcon = IntPtr.Zero;
         try
         {
-            if (SHParseDisplayName(@"shell:AppsFolder\" + app.ParsingName, IntPtr.Zero, out pidl, 0, out _) != 0)
-                return null;
-
+            if (SHParseDisplayName(path, IntPtr.Zero, out pidl, 0, out _) != 0) return null;
             hIcon = IconHelper.GetIconByPidl(pidl, IconSize.ExtraLarge);
-            if (hIcon == IntPtr.Zero) return null;
-
-            var image = Imaging.CreateBitmapSourceFromHIcon(hIcon, Int32Rect.Empty, BitmapSizeOptions.FromEmptyOptions());
-            image.Freeze();
-            return image;
+            return ImageOf(hIcon);
         }
         catch (Exception ex)
         {
-            App.Log($"Icona non caricata per {app.Name}", ex);
+            App.Log($"Icona non caricata per {path}", ex);
             return null;
         }
         finally
@@ -109,6 +106,14 @@ public static class AppCatalog
             if (hIcon != IntPtr.Zero) DestroyIcon(hIcon);
             if (pidl != IntPtr.Zero) CoTaskMemFree(pidl);
         }
+    }
+
+    private static ImageSource? ImageOf(IntPtr hIcon)
+    {
+        if (hIcon == IntPtr.Zero) return null;
+        var image = Imaging.CreateBitmapSourceFromHIcon(hIcon, Int32Rect.Empty, BitmapSizeOptions.FromEmptyOptions());
+        image.Freeze();
+        return image;
     }
 
     /// <summary>

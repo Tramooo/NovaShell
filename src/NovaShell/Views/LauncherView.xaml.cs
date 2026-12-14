@@ -1,13 +1,30 @@
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
+using System.Windows.Media;
 using System.Windows.Threading;
+using ManagedShell.Common.Helpers;
 using NovaShell.Services;
+using NovaShell.Tiling;
 
 namespace NovaShell.Views;
 
 /// <summary>Un comando del launcher: si cercano scrivendo ">".</summary>
-public sealed record LauncherCommand(string Glyph, string Name, string Keyword, Action Run);
+/// <param name="Confirm">Domanda da mostrare prima di eseguirlo; null se parte subito.</param>
+public sealed record LauncherCommand(string Glyph, string Name, string Keyword, Action Run, string? Confirm = null);
+
+/// <summary>Una finestra già aperta, anche in un altro workspace.</summary>
+public sealed record LauncherWindow(OpenWindow Window, string Name, ImageSource? Icon)
+{
+    public string Detail => string.Join(" · ", new[]
+    {
+        Window.Workspace == 0 ? Lang.T("A scomparsa", "Scratchpad") : $"Workspace {Window.Workspace}",
+        Window.Title == Name ? "" : Window.Title,
+    }.Where(s => s.Length > 0));
+}
+
+/// <summary>Il risultato di un conto.</summary>
+public sealed record LauncherResult(string Value);
 
 public partial class LauncherView : UserControl, IDrawerContent
 {
@@ -15,7 +32,13 @@ public partial class LauncherView : UserControl, IDrawerContent
     private static List<AppEntry> _apps = new();
     private static bool _loading;
 
-    private readonly LauncherCommand[] _commands;
+    // Icone dei programmi aperti che non sono nell'elenco delle app
+    private static readonly Dictionary<string, ImageSource?> _otherIcons = new(StringComparer.OrdinalIgnoreCase);
+
+    private IReadOnlyList<OpenWindow> _windows = [];
+    private string? _confirming; // parola del comando che aspetta la conferma
+    private long _confirmingSince;
+    private bool _enterDown; // tenere premuto Invio non vale come conferma
 
     private static string WallpaperWord => Lang.T("sfondi", "wallpaper");
 
@@ -25,20 +48,13 @@ public partial class LauncherView : UserControl, IDrawerContent
     {
         InitializeComponent();
         Wallpapers.Applied += () => CloseRequested?.Invoke();
-        _commands =
-        [
-            new("\uEB9F", Lang.T("Cambia sfondo", "Change wallpaper"), WallpaperWord, ShowWallpapers),
-            new("\uE713", Lang.T("Impostazioni di NovaShell", "NovaShell settings"), Lang.T("impostazioni", "settings"), () =>
-            {
-                CloseRequested?.Invoke();
-                App.Instance.ShowSettings();
-            }),
-        ];
         LoadApps(); // subito, così la prima apertura è già pronta
     }
 
     public void OnOpened()
     {
+        _windows = App.Instance.WindowManager?.OpenWindows() ?? [];
+        (_confirming, _enterDown) = (null, false);
         SearchBox.Text = string.Empty;
         ApplyFilter();
         // La finestra diventa attiva subito dopo: il focus va chiesto a quel punto
@@ -49,6 +65,50 @@ public partial class LauncherView : UserControl, IDrawerContent
     public void OnClosed() => Wallpapers.Close();
 
     // ---------- Comandi ----------
+
+    private IEnumerable<LauncherCommand> Commands()
+    {
+        Action Closing(Action action) => () =>
+        {
+            CloseRequested?.Invoke();
+            action();
+        };
+
+        yield return new("\uEB9F", Lang.T("Cambia sfondo", "Change wallpaper"), WallpaperWord, ShowWallpapers);
+        yield return new("\uE713", Lang.T("Impostazioni di NovaShell", "NovaShell settings"), Lang.T("impostazioni", "settings"), Closing(App.Instance.ShowSettings));
+        if (App.Instance.WindowManager is { } windows)
+        {
+            yield return new("\uECA5", WindowManager.IsTiling ? Lang.T("Sospendi il tiling", "Pause tiling") : Lang.T("Riattiva il tiling", "Resume tiling"),
+                "tiling", Closing(windows.ToggleTiling));
+            if (WindowManager.IsTiling)
+                yield return new("\uE8A9", Lang.T("Cambia disposizione in questo workspace", "Change the layout of this workspace"), Lang.T("disposizione", "layout"), Closing(windows.NextLayout));
+        }
+        yield return new("\uE72E", Lang.T("Blocca", "Lock"), Lang.T("blocca", "lock"), Closing(() => ShellHelper.Lock()));
+        yield return new("\uE777", Lang.T("Riavvia il PC", "Restart the PC"), Lang.T("riavvia", "restart"), Closing(() => SessionView.RunShutdown("/r /t 0")),
+            Lang.T("Riavviare? Premi di nuovo Invio", "Restart? Press Enter again"));
+        yield return new("\uE7E8", Lang.T("Spegni il PC", "Shut down the PC"), Lang.T("spegni", "shutdown"), Closing(() => SessionView.RunShutdown("/s /t 0")),
+            Lang.T("Spegnere? Premi di nuovo Invio", "Shut down? Press Enter again"));
+    }
+
+    /// <summary>Quelli pericolosi partono solo alla seconda richiesta, e non per un doppio clic.</summary>
+    private void Run(LauncherCommand command)
+    {
+        if (command.Confirm == null)
+        {
+            command.Run();
+            return;
+        }
+        long now = Environment.TickCount64;
+        if (_confirming == command.Keyword)
+        {
+            if (!_enterDown && now - _confirmingSince > 600) command.Run();
+            return;
+        }
+        (_confirming, _confirmingSince) = (command.Keyword, now);
+        int index = Results.SelectedIndex;
+        ApplyFilter();
+        Results.SelectedIndex = index;
+    }
 
     private void ShowWallpapers()
     {
@@ -126,16 +186,20 @@ public partial class LauncherView : UserControl, IDrawerContent
         if (query.StartsWith('>'))
         {
             string word = query[1..].TrimStart();
-            filtered = _commands.Where(c => c.Keyword.StartsWith(word, StringComparison.CurrentCultureIgnoreCase) || (word.Length > 0 && Score(c.Name, word) > 0));
+            filtered = Commands().Where(c => c.Keyword.StartsWith(word, StringComparison.CurrentCultureIgnoreCase) || (word.Length > 0 && Score(c.Name, word) > 0))
+                .OrderByDescending(c => c.Keyword.StartsWith(word, StringComparison.CurrentCultureIgnoreCase))
+                .Select(c => c.Keyword == _confirming ? c with { Name = c.Confirm! } : c);
         }
         else if (query.Length > 0)
         {
-            filtered = _apps
-                .Select(a => (app: a, score: Score(a.Name, query)))
+            // A parità di nome la finestra già aperta viene prima dell'app; quelle trovate solo dal titolo vanno in fondo
+            filtered = _apps.Select(a => (item: (object)a, a.Name, score: 2 * Score(a.Name, query)))
+                .Concat(_windows.Select(w => (window: w, name: AppFor(w)?.Name ?? w.Name)).Select(w => (item: (object)w.window, Name: w.name, score: ScoreOf(w.window, w.name, query))))
                 .Where(x => x.score > 0)
                 .OrderByDescending(x => x.score)
-                .ThenBy(x => x.app.Name, StringComparer.CurrentCultureIgnoreCase)
-                .Select(x => x.app);
+                .ThenBy(x => x.Name, StringComparer.CurrentCultureIgnoreCase)
+                .Select(x => x.item is OpenWindow w ? new LauncherWindow(w, x.Name, IconOf(w)) : x.item);
+            if (Calculator.Solve(query) is { } result) filtered = filtered.Prepend(new LauncherResult(result));
         }
 
         Results.ItemsSource = filtered.ToList();
@@ -145,6 +209,25 @@ public partial class LauncherView : UserControl, IDrawerContent
             Results.ScrollIntoView(Results.Items[0]);
         }
         EmptyMessage.Visibility = query.Length > 0 && Results.Items.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
+    }
+
+    private static int ScoreOf(OpenWindow window, string name, string query)
+    {
+        if (Score(name, query) is > 0 and var score) return 2 * score + 1;
+        return query.Length > 1 && window.Title.Contains(query, StringComparison.CurrentCultureIgnoreCase) ? 1 : 0;
+    }
+
+    /// <summary>L'app dell'elenco a cui appartiene la finestra: così hanno lo stesso nome e la stessa icona.</summary>
+    private static AppEntry? AppFor(OpenWindow window) =>
+        (window.Id.Length > 0 ? _apps.FirstOrDefault(a => a.ParsingName.Equals(window.Id, StringComparison.OrdinalIgnoreCase)) : null)
+        ?? _apps.FirstOrDefault(a => a.Name.Equals(window.Name, StringComparison.CurrentCultureIgnoreCase));
+
+    private static ImageSource? IconOf(OpenWindow window)
+    {
+        if (AppFor(window)?.Icon is { } known) return known;
+        if (!_otherIcons.TryGetValue(window.App, out var icon))
+            _otherIcons[window.App] = icon = NativeWindows.PathOf(window.Handle) is { } path ? AppCatalog.LoadIcon(path) : null;
+        return icon;
     }
 
     /// <summary>Punteggio semplice: inizio del nome > inizio di una parola > contenuto > iniziali.</summary>
@@ -161,14 +244,41 @@ public partial class LauncherView : UserControl, IDrawerContent
 
     private void LaunchSelected()
     {
-        if (Results.SelectedItem is LauncherCommand command) command.Run();
-        if (Results.SelectedItem is not AppEntry app) return;
-        CloseRequested?.Invoke();
-        AppCatalog.Launch(app);
+        switch (Results.SelectedItem)
+        {
+            case LauncherCommand command:
+                Run(command);
+                break;
+            case AppEntry app:
+                CloseRequested?.Invoke();
+                AppCatalog.Launch(app);
+                break;
+            case LauncherWindow window:
+                CloseRequested?.Invoke();
+                App.Instance.WindowManager?.GoTo(window.Window.Handle);
+                break;
+            case LauncherResult result:
+                Copy(result.Value);
+                CloseRequested?.Invoke();
+                break;
+        }
+    }
+
+    private static void Copy(string text)
+    {
+        try
+        {
+            Clipboard.SetDataObject(text, copy: true);
+        }
+        catch (System.Runtime.InteropServices.ExternalException ex)
+        {
+            App.Log("Risultato non copiato: un altro programma sta usando gli appunti", ex);
+        }
     }
 
     private void SearchBox_TextChanged(object sender, TextChangedEventArgs e)
     {
+        _confirming = null;
         Placeholder.Visibility = SearchBox.Text.Length == 0 ? Visibility.Visible : Visibility.Collapsed;
         ApplyFilter();
     }
@@ -182,12 +292,20 @@ public partial class LauncherView : UserControl, IDrawerContent
         }
         switch (e.Key)
         {
-            case Key.Enter: LaunchSelected(); break;
+            case Key.Enter:
+                LaunchSelected();
+                _enterDown = true;
+                break;
             case Key.Down: MoveSelection(+1); break;
             case Key.Up: MoveSelection(-1); break;
             default: return;
         }
         e.Handled = true;
+    }
+
+    private void View_PreviewKeyUp(object sender, KeyEventArgs e)
+    {
+        if (e.Key == Key.Enter) _enterDown = false;
     }
 
     private void MoveSelection(int delta)
@@ -201,6 +319,6 @@ public partial class LauncherView : UserControl, IDrawerContent
     {
         // Solo se il clic è su una voce, non sulla barra di scorrimento
         if (e.ChangedButton == MouseButton.Left
-            && (e.OriginalSource as FrameworkElement)?.DataContext is AppEntry or LauncherCommand) LaunchSelected();
+            && (e.OriginalSource as FrameworkElement)?.DataContext is AppEntry or LauncherCommand or LauncherWindow or LauncherResult) LaunchSelected();
     }
 }

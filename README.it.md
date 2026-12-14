@@ -77,6 +77,9 @@ Uscendo (`Ctrl+Alt+Shift+Q`) rimette tutto com'era. Non si collega a internet: v
   (clic per cambiarla) e carica della batteria. Quello della tastiera passa alla lingua successiva e compare se ne hai più di una; la predefinita si sceglie con il clic destro, in *Impostazioni avanzate della tastiera*. I tasti volume della tastiera mostrano il pannello di NovaShell invece di quello di Windows. Le icone dei programmi in background sono in un gruppo a parte.
 - **Colori di Windows** presi dallo sfondo: modalità scura e colore principale. Uscendo tornano i tuoi.
 - **Launcher** dal basso (tasto `Win` oppure `Alt+Spazio`): cerca tra tutte le app installate, sia classiche sia dello Store.
+  - Trova anche le finestre già aperte, in qualunque workspace: `Invio` ti ci porta.
+  - Fa i conti: scrivi `12*3,5` o `200+10%`, e `Invio` copia il risultato.
+  - Con `>` elenca i comandi: sfondi, impostazioni, tiling, disposizione, blocca, riavvia, spegni. Per gli ultimi due serve un secondo `Invio`.
   - Frecce per muoverti, `Invio` per aprire, `Esc` per chiudere.
 - **Avvio automatico** dei programmi quando manca explorer (chiavi `Run` e `RunOnce`, cartelle Esecuzione automatica).
   - Rispetta le voci disattivate da Gestione attività.
@@ -234,6 +237,7 @@ Le modalità 2 e 3 valgono solo per il tuo utente, dopo esserti disconnesso e ri
 | `Views/LauncherView`, `DashboardView`, `LevelsView`, `SessionView` | Contenuto dei pannelli |
 | `Services/MediaService.cs`, `AudioService.cs`, `BrightnessService.cs`, `SystemStats.cs` | Musica, volume, luminosità, risorse |
 | `Services/AppCatalog.cs` | Elenco, icone e avvio delle app (`shell:AppsFolder`) |
+| `Services/Calculator.cs` | I conti del launcher |
 | `Services/StartupRunner.cs` | Programmi in esecuzione automatica |
 | `Services/HotkeyService.cs` | Scorciatoie globali |
 | `Services/WinKeyService.cs` | Il tasto Win apre il launcher |

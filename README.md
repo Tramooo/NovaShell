@@ -44,6 +44,8 @@ Exiting (`Ctrl+Alt+Shift+Q`) puts everything back. It never goes online: see [PR
   volume and brightness, session.
 - **Launcher** for classic and Store apps. Type `>wallpaper` to browse wallpapers: NovaShell tries on their colours as you move with the arrows,
   `Enter` confirms, `Esc` cancels. Pictures come from `Pictures\Wallpapers` and from Windows, or from a folder you choose in Settings.
+  It also finds windows that are already open, in any workspace, and takes you there; does sums such as `12*3.5` or `200+10%`, and `Enter` copies the result;
+  and lists commands when you type `>`: wallpapers, settings, tiling, layout, lock, restart, shut down. The last two ask for a second `Enter`.
 - **Large clock** on the wallpaper, in four positions. You can turn it off in Settings.
 - **Tiling** in a spiral like Hyprland, with windows that slide into place and 9 workspaces on each screen.
 - **Three layouts**: spiral, main and stack, columns. Pick one in Settings → Windows; `Win+Alt+O` changes it in the current workspace only, until restart.

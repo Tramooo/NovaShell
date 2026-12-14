@@ -113,6 +113,49 @@ internal static class NativeWindows
         }
     }
 
+    public static string TitleOf(IntPtr h)
+    {
+        var title = new StringBuilder(256);
+        GetWindowText(h, title, title.Capacity);
+        return title.ToString();
+    }
+
+    [DllImport("kernel32.dll")]
+    private static extern IntPtr OpenProcess(int access, bool inherit, uint pid);
+
+    [DllImport("kernel32.dll")]
+    private static extern bool CloseHandle(IntPtr handle);
+
+    [DllImport("kernel32.dll", CharSet = CharSet.Unicode)]
+    private static extern int GetApplicationUserModelId(IntPtr process, ref int length, StringBuilder id);
+
+    /// <summary>L'identificativo con cui Windows la abbina a un'app del menu Start: della finestra o, se non ne ha uno, del suo processo. Può essere vuoto.</summary>
+    public static string IdOf(IntPtr h)
+    {
+        if (ManagedShell.Common.Helpers.ShellHelper.GetAppUserModelIdPropertyForHandle(h) is { Length: > 0 } own) return own;
+        IntPtr process = OpenProcess(0x1000, false, ProcessOf(h)); // 0x1000 = solo le informazioni di base
+        if (process == IntPtr.Zero) return "";
+        int length = 256;
+        var id = new StringBuilder(length);
+        bool found = GetApplicationUserModelId(process, ref length, id) == 0;
+        CloseHandle(process);
+        return found ? id.ToString() : "";
+    }
+
+    /// <summary>Il file del programma; null se non si può leggere.</summary>
+    public static string? PathOf(IntPtr h)
+    {
+        try
+        {
+            using var process = System.Diagnostics.Process.GetProcessById((int)ProcessOf(h));
+            return process.MainModule?.FileName;
+        }
+        catch (Exception ex) when (ex is ArgumentException or InvalidOperationException or System.ComponentModel.Win32Exception)
+        {
+            return null;
+        }
+    }
+
     /// <summary>Il nome che si legge: quello dichiarato dal programma o, per le app dello Store, il titolo della finestra.</summary>
     public static string NameOf(IntPtr h, string app)
     {
@@ -120,9 +163,7 @@ internal static class NativeWindows
         {
             if (ClassOf(h) == "ApplicationFrameWindow")
             {
-                var title = new StringBuilder(128);
-                GetWindowText(h, title, title.Capacity);
-                return title.Length > 0 ? title.ToString() : app;
+                return TitleOf(h) is { Length: > 0 } title ? title : app;
             }
             using var process = System.Diagnostics.Process.GetProcessById((int)ProcessOf(h));
             string name = process.MainModule?.FileVersionInfo.FileDescription?.Trim() ?? "";
