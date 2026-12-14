@@ -3,6 +3,7 @@
 [English](README.md) · **Italiano**
 
 Una shell personalizzata per Windows: sostituisce barra, menu Start e aspetto di `explorer.exe`.
+Si ispira a [Hyprland](https://github.com/hyprwm/Hyprland) e [caelestia-dots](https://github.com/caelestia-dots), senza usarne il codice.
 È scritta in WPF su .NET 10 e usa [ManagedShell](https://github.com/cairoshell/ManagedShell)
 per le parti di basso livello: icone di sistema (tray), elenco delle finestre e spazio riservato alla barra.
 
