@@ -1,5 +1,5 @@
+using System.Collections.Concurrent;
 using System.Diagnostics;
-using System.Runtime.InteropServices;
 using System.Windows.Threading;
 using static NovaShell.Services.WindowTools;
 
@@ -9,7 +9,7 @@ namespace NovaShell.Tiling;
 /// Fa scorrere in verticale le finestre di un workspace mentre entrano quelle di un altro, da solo o seguendo il mouse.
 /// Come <see cref="WindowAnimator"/>, mostra un <see cref="WindowStage"/> davanti alle finestre vere. Quelle in arrivo
 /// intanto compaiono sotto, già al loro posto: così anche le loro copie sono in diretta.
-/// Disegna su un thread suo; i comandi arrivano da quello dell'interfaccia.
+/// Disegna su un thread suo; quello dell'interfaccia gli lascia i comandi in coda e non aspetta mai un fotogramma.
 /// </summary>
 internal sealed class WorkspaceSlider : IDisposable
 {
@@ -17,8 +17,6 @@ internal sealed class WorkspaceSlider : IDisposable
     private static readonly TimeSpan LongestStart = TimeSpan.FromMilliseconds(250), LongestEntry = TimeSpan.FromMilliseconds(120),
                                      Redraw = TimeSpan.FromMilliseconds(20), LongestExit = TimeSpan.FromMilliseconds(200),
                                      Fade = TimeSpan.FromMilliseconds(60);
-
-    [DllImport("dwmapi.dll")] private static extern int DwmFlush();
 
     /// <summary>Le finestre di un workspace in arrivo.</summary>
     private sealed class Group
@@ -39,6 +37,7 @@ internal sealed class WorkspaceSlider : IDisposable
         public readonly ManualResetEventSlim Ready = new();
         public WindowStage? Stage;
         public bool Failed;
+        public volatile bool Dropped;          // va tolto subito
 
         public double Offset, From, To;
         public TimeSpan Length;
@@ -49,11 +48,12 @@ internal sealed class WorkspaceSlider : IDisposable
         public long HidingAt, FadeAt;
     }
 
-    private readonly object _gate = new();
     private readonly AutoResetEvent _wake = new(false);
     private readonly Dispatcher _ui = Dispatcher.CurrentDispatcher;
-    private Slide? _next, _now;
-    private bool _dropped;
+    private readonly ConcurrentQueue<(Slide slide, Action<Slide> change)> _changes = new();
+    private Slide? _current;       // solo del thread dell'interfaccia
+    private Slide? _now;           // solo del thread del disegno
+    private volatile Slide? _next; // dall'uno all'altro
     private volatile bool _stopped;
 
     public WorkspaceSlider()
@@ -70,16 +70,12 @@ internal sealed class WorkspaceSlider : IDisposable
             Area = area, Leaving = leaving.ToHashSet(), Carried = carried,
             CarriedFrom = carried == IntPtr.Zero ? default : NativeWindows.VisibleRect(carried),
         };
-        lock (_gate) _next = slide;
+        _next = slide;
         _wake.Set();
-        bool ready = slide.Ready.Wait(LongestStart);
-        lock (_gate)
-        {
-            if (ready && !slide.Failed) return true;
-            slide.Failed = true;
-            if (_next == slide) _next = null;
-            if (_now == slide) _dropped = true;
-        }
+        bool ready = slide.Ready.Wait(LongestStart) && !slide.Failed;
+        _current = ready ? slide : null;
+        if (ready) return true;
+        slide.Dropped = true; // se arriva tardi non serve più
         _wake.Set();
         return false;
     }
@@ -102,18 +98,15 @@ internal sealed class WorkspaceSlider : IDisposable
     /// <summary>Scopre le finestre vere adesso.</summary>
     public void Stop()
     {
-        lock (_gate)
-        {
-            _next = null;
-            _dropped = true;
-        }
+        if (_current is { } slide) slide.Dropped = true;
+        _current = null;
         _wake.Set();
     }
 
     private void Change(Action<Slide> change)
     {
-        lock (_gate)
-            if (_now is { } slide) change(slide);
+        if (_current is not { } slide) return;
+        _changes.Enqueue((slide, change));
         _wake.Set();
     }
 
@@ -123,7 +116,7 @@ internal sealed class WorkspaceSlider : IDisposable
         {
             _wake.WaitOne();
             while (!_stopped && Step())
-                if (DwmFlush() != 0) Thread.Sleep(8); // aspetta il prossimo fotogramma
+                NativeWindows.WaitForFrame();
         }
         _now?.Stage?.Dispose();
     }
@@ -131,32 +124,29 @@ internal sealed class WorkspaceSlider : IDisposable
     /// <summary>Un fotogramma. Falso quando non c'è più niente da mostrare.</summary>
     private bool Step()
     {
-        lock (_gate)
+        WindowStage.PumpMessages();
+        if (_next is { } next)
         {
-            WindowStage.PumpMessages();
-            if (_next is { } next)
+            _next = null;
+            next.Stage = next.Dropped ? null : WindowStage.Create(next.Area, new Dictionary<IntPtr, WindowSnapshot>());
+            next.Failed = next.Stage == null;
+            if (next.Stage != null)
             {
-                _next = null;
-                _dropped = false;
-                next.Stage = WindowStage.Create(next.Area, new Dictionary<IntPtr, WindowSnapshot>());
-                next.Failed = next.Stage == null;
-                if (next.Stage != null)
-                {
-                    next.Stage.Show();
-                    DwmFlush(); // deve essere davanti prima che le finestre vere cambino
-                }
-                _now?.Stage?.Dispose();
-                _now = next.Failed ? null : next;
-                next.Ready.Set();
+                next.Stage.Show();
+                NativeWindows.WaitForFrame(); // deve essere davanti prima che le finestre vere cambino
             }
-            if (_now != null && (_dropped || !Play(_now)))
-            {
-                _now.Stage!.Dispose();
-                _now = null;
-            }
-            _dropped = false;
-            return _now != null;
+            _now?.Stage?.Dispose();
+            _now = next.Failed ? null : next;
+            next.Ready.Set();
         }
+        while (_changes.TryDequeue(out var item))
+            if (item.slide == _now) item.change(_now);
+        if (_now != null && (_now.Dropped || !Play(_now)))
+        {
+            _now.Stage!.Dispose();
+            _now = null;
+        }
+        return _now != null;
     }
 
     private bool Play(Slide slide)

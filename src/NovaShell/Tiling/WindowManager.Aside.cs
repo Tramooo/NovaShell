@@ -1,4 +1,3 @@
-using System.Windows.Threading;
 using NovaShell.Services;
 using NovaShell.Views;
 using static NovaShell.Tiling.NativeWindows;
@@ -112,16 +111,7 @@ public sealed partial class WindowManager
         SaveHidden();
         FocusCurrent(screen);
         StackAside();
-        if (!restored) return;
-
-        // Chi era a icona accetta il suo posto solo dopo essere tornata
-        var later = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(300) };
-        later.Tick += (_, _) =>
-        {
-            later.Stop();
-            Arrange();
-        };
-        later.Start();
+        if (restored) Later.Run(300, Arrange); // chi era a icona accetta il suo posto solo dopo essere tornata
     }
 
     /// <param name="focus">Torna alla finestra del workspace, se quella attiva era qui.</param>
@@ -131,7 +121,7 @@ public sealed partial class WindowManager
         focus &= Active is not { } active || active.Screen == screen;
         bool fade = !now && SlideScale > 0;
         _aside = null;
-        foreach (var window in On(screen, Aside).Where(w => w.IsShown)) SetShown(window, false, fade);
+        HideAll(On(screen, Aside).Where(w => w.IsShown).ToList(), fade);
         _dim?.Conceal(fade ? SlideTime : TimeSpan.Zero);
         SaveHidden();
         if (focus)

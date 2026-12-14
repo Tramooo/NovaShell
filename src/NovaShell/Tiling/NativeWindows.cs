@@ -66,6 +66,14 @@ internal static class NativeWindows
     [DllImport("dwmapi.dll")] private static extern int DwmGetWindowAttribute(IntPtr hWnd, int attribute, out int value, int size);
     [DllImport("dwmapi.dll")] private static extern int DwmSetWindowAttribute(IntPtr hWnd, int attribute, ref uint value, int size);
 
+    [DllImport("dwmapi.dll")] private static extern int DwmFlush();
+
+    /// <summary>Aspetta il prossimo fotogramma.</summary>
+    public static void WaitForFrame()
+    {
+        if (DwmFlush() != 0) Thread.Sleep(8);
+    }
+
     public static IntPtr Listen(uint min, uint max, WinEventProc proc) =>
         SetWinEventHook(min, max, IntPtr.Zero, proc, 0, 0, 2); // 2 = ignora le finestre di NovaShell
 
@@ -229,9 +237,12 @@ internal static class NativeWindows
     public static bool CanControl(IntPtr h) =>
         SetWindowPos(h, IntPtr.Zero, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE | SWP_ASYNC);
 
-    /// <summary>Finestre di dialogo che appartengono a un'altra.</summary>
-    public static List<IntPtr> VisibleOwned(IntPtr owner) =>
-        AllVisible().Where(h => h != owner && GetAncestor(h, 3) == owner).ToList();
+    /// <summary>
+    /// Le finestre di dialogo in vista, per finestra a cui appartengono. Passa in rassegna tutte quelle di Windows:
+    /// per un gruppo si chiede una volta sola.
+    /// </summary>
+    public static ILookup<IntPtr, IntPtr> VisibleDialogs() =>
+        AllVisible().Select(h => (h, owner: GetAncestor(h, 3))).Where(x => x.owner != x.h).ToLookup(x => x.owner, x => x.h);
 
     /// <summary>Rettangolo che si vede, senza il bordo invisibile che Windows mette intorno alle finestre.</summary>
     public static PixelRect VisibleRect(IntPtr h) =>

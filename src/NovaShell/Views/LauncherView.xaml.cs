@@ -87,13 +87,7 @@ public partial class LauncherView : UserControl, IDrawerContent
         {
             CloseRequested?.Invoke();
             // Quando il launcher è sparito, o ci finirebbe dentro anche lui
-            var later = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(260 * Config.Current.AnimationScale + 60) };
-            later.Tick += (_, _) =>
-            {
-                later.Stop();
-                App.Instance.CaptureScreen();
-            };
-            later.Start();
+            Later.Run(260 * Config.Current.AnimationScale + 60, App.Instance.CaptureScreen);
         });
         yield return new("\uE8EA", Lang.T("Ricevi foto e file dal telefono", "Receive photos and files from your phone"), Lang.T("telefono", "phone"),
             Closing(App.Instance.ReceiveFromPhone));

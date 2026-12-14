@@ -1,5 +1,4 @@
 using System.Diagnostics;
-using System.Runtime.InteropServices;
 using NovaShell.Services;
 using static NovaShell.Services.WindowTools;
 
@@ -20,8 +19,6 @@ internal sealed class WindowAnimator : IDisposable
     private static readonly TimeSpan Redraw = TimeSpan.FromMilliseconds(25), LongestStart = TimeSpan.FromMilliseconds(90),
                                      LastRedraw = TimeSpan.FromMilliseconds(60), LongestEnd = TimeSpan.FromMilliseconds(250),
                                      Fade = TimeSpan.FromMilliseconds(70), Blend = TimeSpan.FromMilliseconds(130);
-
-    [DllImport("dwmapi.dll")] private static extern int DwmFlush();
 
     private sealed class Motion
     {
@@ -120,7 +117,7 @@ internal sealed class WindowAnimator : IDisposable
         {
             _wake.WaitOne();
             while (Step() && !_stopped)
-                if (DwmFlush() != 0) Thread.Sleep(8); // aspetta il prossimo fotogramma
+                NativeWindows.WaitForFrame();
         }
         CloseScenes();
     }
@@ -235,7 +232,7 @@ internal sealed class WindowAnimator : IDisposable
         foreach (var (h, motion) in moving)
             if (stage.Add(h)) stage.Draw(h, motion.Seen, Covered(snapshots.GetValueOrDefault(h)));
         stage.Show();
-        DwmFlush(); // deve essere davanti prima che le finestre vere si muovano
+        NativeWindows.WaitForFrame(); // deve essere davanti prima che le finestre vere si muovano
         if (before != null)
         {
             before.Stage.Dispose();

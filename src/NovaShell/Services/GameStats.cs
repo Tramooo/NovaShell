@@ -47,19 +47,26 @@ public sealed class GameStats
         using var gpu = new GpuStats();
         var system = new SystemStats();
         system.Cpu();
-        var (down, up) = NetworkBytes();
+        var network = Traffic();
         long before = Stopwatch.GetTimestamp();
         while (!token.WaitHandle.WaitOne(1000))
         {
             long now = Stopwatch.GetTimestamp();
             double seconds = (now - before) / (double)Stopwatch.Frequency;
-            var (newDown, newUp) = NetworkBytes();
+            var c = Config.Current;
+            bool showsGpu = c.GameStats == GameStatsMode.Full && c.GameGpu; // come per la rete: si legge solo ciò che si vede
+            var traffic = Traffic();
             var (used, total) = SystemStats.MemoryBytes();
-            report(new GameSample(frames.Read(now), gpu.Usage(), gpu.Temperature(), system.Cpu(), used / total,
-                Math.Max(0, newDown - down) / seconds, Math.Max(0, newUp - up) / seconds));
-            (down, up, before) = (newDown, newUp, now);
+            double Speed(long? current, long? last) => current is { } x && last is { } y ? Math.Max(0, x - y) / seconds : 0;
+            report(new GameSample(frames.Read(now), showsGpu ? gpu.Usage() : null, showsGpu ? gpu.Temperature() : null, system.Cpu(), used / total,
+                Speed(traffic?.down, network?.down), Speed(traffic?.up, network?.up)));
+            (network, before) = (traffic, now);
         }
     }
+
+    /// <summary>Null se il traffico non si vede nella linguetta: leggerlo sarebbe tempo sprecato.</summary>
+    private static (long down, long up)? Traffic() =>
+        Config.Current is { GameStats: GameStatsMode.Full, GameNetwork: true } ? NetworkBytes() : null;
 
     /// <summary>Solo le schede che portano a internet: quelle virtuali conterebbero due volte gli stessi dati.</summary>
     private static (long down, long up) NetworkBytes()
