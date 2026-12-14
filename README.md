@@ -52,6 +52,8 @@ Exiting (`Ctrl+Alt+Shift+Q`) puts everything back. It never goes online: see [PR
 - **App rules** (Settings → Windows): for each program, choose whether it floats, and which workspace and screen it opens on.
 - **Scratchpad**: set windows aside and call them back in the centre of the screen, above whatever you are doing. They hide again when you switch workspace or click outside.
 - **Workspace overview**: all the workspaces of the screen in a column, with their windows live, and the selected one large beside it. Click to go there, drag a window to move it, also in and out of the scratchpad.
+- **Metrics in game**: when a game is full screen, a small tab at the top edge shows FPS, graphics card use and temperature, processor and memory. Clicks go through to the game. `Win+Shift+F` switches between all, FPS only and hidden; position and contents are in Settings → Panels.
+  Nothing is injected into the game. It does not show over exclusive full screen: use borderless. For FPS, Windows requires your account to be in the `Performance Log Users` group.
 - **Screen capture**: the screen freezes; drag an area, click a window or press `Enter` for the whole screen. The image goes straight to the clipboard, and a banner lets you save or open it. Over a full-screen game, Windows' own tool opens instead.
 - **Clipboard in the launcher**: `Win+V` lists the latest texts and images you copied. Type to search, `Enter` pastes, `Del` removes. Kept in memory only; what password managers mark as private is never read.
 - **Photos and files from your phone**: type `>phone` in the launcher and scan the code with the camera. No app needed, on iPhone or Android. Files go to `Downloads`.
@@ -82,6 +84,7 @@ Exiting (`Ctrl+Alt+Shift+Q`) puts everything back. It never goes online: see [PR
 | `Win+Z` | Show or hide the scratchpad |
 | `Win+Shift+Z` | Set the window aside, or bring it back to the current workspace |
 | `Win+Tab` | Show all workspaces: arrows to choose, `Enter` to go there, `Esc` to close |
+| `Win+Shift+F` | In game: all metrics, FPS only or hidden |
 | `Win+Shift+S` | Capture the screen |
 | `Win+V` | Paste something copied earlier |
 | `Win+wheel` | Previous or next workspace, on the mouse's screen |

@@ -289,6 +289,24 @@ public sealed class SettingsWindow : Window
         Section("Launcher");
         Switch(Lang.T("Ricorda ciò che copi", "Remember what you copy"), Lang.T("Gli ultimi testi e immagini, da incollare di nuovo. Solo in memoria: spegnendo il PC spariscono", "The latest texts and images, to paste again. In memory only: they are gone when the PC is turned off"), c.ClipboardHistory, v => Config.Set(x => x.ClipboardHistory = v));
 
+        Section(Lang.T("In gioco", "In game"));
+        Row(Lang.T("Metriche dal bordo in alto", "Metrics from the top edge"), FrameCounter.IsAllowed
+                ? Lang.T("Compaiono quando un gioco è a schermo intero. Si misura solo mentre si vedono", "Shown when a game is full screen. Measured only while visible")
+                : Lang.T("Compaiono quando un gioco è a schermo intero. Per gli FPS Windows vuole che l'account sia nel gruppo «Performance Log Users»", "Shown when a game is full screen. For FPS, Windows requires your account to be in the «Performance Log Users» group"),
+            Choices(c.GameStats, v => Config.Set(x => x.GameStats = v),
+                (GameStatsMode.Full, Lang.T("Complete", "All")), (GameStatsMode.Fps, Lang.T("Solo FPS", "FPS only")), (GameStatsMode.Off, "No")));
+        if (c.GameStats != GameStatsMode.Off)
+            Row(Lang.T("Posizione", "Position"), null, Choices(c.GameStatsPlace, v => Config.Set(x => x.GameStatsPlace = v),
+                (GameStatsPlace.Left, Lang.T("Sinistra", "Left")), (GameStatsPlace.Center, Lang.T("Centro", "Center")), (GameStatsPlace.Right, Lang.T("Destra", "Right"))));
+        if (c.GameStats == GameStatsMode.Full)
+        {
+            Switch(Lang.T("Scheda video", "Graphics card"), null, c.GameGpu, v => Config.Set(x => x.GameGpu = v));
+            Switch(Lang.T("Processore", "Processor"), null, c.GameCpu, v => Config.Set(x => x.GameCpu = v));
+            Switch(Lang.T("Memoria", "Memory"), null, c.GameMemory, v => Config.Set(x => x.GameMemory = v));
+            Switch(Lang.T("Rete", "Network"), null, c.GameNetwork, v => Config.Set(x => x.GameNetwork = v));
+            Switch(Lang.T("Ora", "Time"), null, c.GameClock, v => Config.Set(x => x.GameClock = v));
+        }
+
         Section(Lang.T("Notifiche", "Notifications"));
         Switch(Lang.T("Leggi le notifiche di Windows", "Read Windows notifications"), Lang.T("Restano sul tuo PC", "They stay on your PC"), c.Notifications, v => Config.Set(x => x.Notifications = v));
         Switch(Lang.T("Avvisi di NovaShell", "NovaShell banners"), Lang.T("Compaiono in alto a destra, nello stile della shell", "Shown at the top right, in the style of the shell"), c.Banners, v => Config.Set(x => x.Banners = v));

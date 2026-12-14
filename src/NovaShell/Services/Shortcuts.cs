@@ -68,6 +68,7 @@ public sealed record ShellAction(string Id, string Italian, string English, stri
         new("float", "Finestra libera o a riquadro", "Float or tile the window", "Alt+V"),
         new("clipboard", "Incolla qualcosa copiato prima", "Paste something copied earlier", "V"),
         new("capture", "Cattura lo schermo", "Capture the screen", "Shift+S"),
+        new("gamestats", "In gioco: metriche complete, solo FPS o nascoste", "In game: all metrics, FPS only or hidden", "Shift+F"),
         new("overview", "Mostra tutti i workspace", "Show all workspaces", "Tab"),
         new("aside", "Mostra o nascondi il workspace a scomparsa", "Show or hide the scratchpad", "Z"),
         new("setaside", "Metti da parte la finestra, o riportala", "Set the window aside, or bring it back", "Shift+Z"),

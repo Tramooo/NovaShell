@@ -486,7 +486,7 @@ public sealed partial class WindowManager : IDisposable
         window.IsEntering = opening && here;
         if (moved || !here) window.ChangedAt = Environment.TickCount64;
         _windows[h] = window;
-        if (IsResizable(h) && rule?.Floating != true) InsertTile(window);
+        if (IsResizable(h) && !IsProfilePicker(h) && rule?.Floating != true) InsertTile(window);
         if (moved && !window.IsMinimized && (!IsTiling || screen.Trees[workspace].Find(window) == null)) Center(window);
         FocusAwaited(h);
         if (h == WindowTools.GetForegroundWindow()) OnForeground(h);

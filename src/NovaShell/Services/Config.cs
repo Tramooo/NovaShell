@@ -12,6 +12,12 @@ public enum ClockPlace { Center, BottomRight, TopRight, BottomLeft }
 [JsonConverter(typeof(JsonStringEnumConverter<TileLayout>))]
 public enum TileLayout { Spiral, Main, Columns }
 
+[JsonConverter(typeof(JsonStringEnumConverter<GameStatsMode>))]
+public enum GameStatsMode { Full, Fps, Off }
+
+[JsonConverter(typeof(JsonStringEnumConverter<GameStatsPlace>))]
+public enum GameStatsPlace { Left, Center, Right }
+
 /// <summary>Cosa fare quando si apre una finestra di un certo programma.</summary>
 public sealed class AppRule
 {
@@ -71,6 +77,15 @@ public sealed class Config
     public bool Banners { get; set; } = true;
     /// <summary>Il launcher ricorda gli ultimi testi e immagini copiati.</summary>
     public bool ClipboardHistory { get; set; } = true;
+
+    // In gioco
+    public GameStatsMode GameStats { get; set; }
+    public GameStatsPlace GameStatsPlace { get; set; } = GameStatsPlace.Center;
+    public bool GameGpu { get; set; } = true;
+    public bool GameCpu { get; set; } = true;
+    public bool GameMemory { get; set; } = true;
+    public bool GameNetwork { get; set; }
+    public bool GameClock { get; set; }
 
     /// <summary>Azione → combinazione, solo per quelle diverse dal valore iniziale. Vuoto = nessuna.</summary>
     public Dictionary<string, string> Shortcuts { get; set; } = new();

@@ -21,6 +21,8 @@ This data stays on your PC:
   What an app marks as private, as password managers do, is not read. Turn it off in Settings → Panels.
 - **Files from your phone**: only while the panel with the code is open, and only on a network Windows treats as private. The PC accepts files from the first phone
   that scans the code, which is new every time, and saves them in `Downloads`. They are not encrypted on the way: others on the same network could read them.
+- **Metrics in game**: while they are visible, NovaShell reads from Windows when the game draws each frame, and how busy the PC is.
+  In memory only. Turn them off in Settings → Panels.
 - **Network, Bluetooth and audio**: network name, local address, traffic speed, names of paired devices and audio outputs, read from Windows
   for the bar and its panels. In memory only.
 - **Wallpapers**: NovaShell lists the pictures in the wallpaper folder, only while you are choosing one.
@@ -49,6 +51,8 @@ Questi dati restano sul tuo PC:
   Ciò che un programma segna come riservato, come fanno i gestori di password, non viene letto. Si disattiva in Impostazioni → Pannelli.
 - **File dal telefono**: solo finché il riquadro con il codice è aperto, e solo in una rete che Windows considera privata. Il PC accetta file dal primo telefono
   che inquadra il codice, ogni volta nuovo, e li salva in `Download`. Nel tragitto non sono cifrati: chi è nella stessa rete potrebbe leggerli.
+- **Metriche in gioco**: mentre si vedono, NovaShell legge da Windows quando il gioco disegna ogni fotogramma e quanto lavora il PC.
+  Solo in memoria. Si disattivano in Impostazioni → Pannelli.
 - **Rete, Bluetooth e audio**: nome della rete, indirizzo locale, velocità del traffico, nomi dei dispositivi associati e delle uscite audio,
   letti da Windows per la barra e i suoi riquadri. Solo in memoria.
 - **Sfondi**: NovaShell elenca le immagini nella cartella degli sfondi, solo mentre ne scegli uno.

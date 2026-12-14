@@ -194,6 +194,14 @@ internal static class NativeWindows
     public static bool IsResizable(IntPtr h) =>
         (GetWindowLong(h, GWL_STYLE) & (WS_THICKFRAME | WS_MAXIMIZEBOX)) == (WS_THICKFRAME | WS_MAXIMIZEBOX);
 
+    /// <summary>
+    /// La scelta dell'account di Chrome e simili. Si può ridimensionare, ma si comporta come un dialogo: sparisce appena si apre
+    /// la finestra vera, che altrimenti per un attimo le farebbe posto accanto.
+    /// </summary>
+    public static bool IsProfilePicker(IntPtr h) =>
+        ClassOf(h) == "Chrome_WidgetWin_1"
+        && ManagedShell.Common.Helpers.ShellHelper.GetAppUserModelIdPropertyForHandle(h)?.EndsWith(".SystemProfile", StringComparison.Ordinal) == true;
+
     public static bool IsTopmost(IntPtr h) => (GetWindowLong(h, GWL_EXSTYLE) & 8) != 0;
 
     public static bool IsDesktop(IntPtr h) => ClassOf(h) is "Progman" or "WorkerW";

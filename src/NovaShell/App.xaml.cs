@@ -25,6 +25,7 @@ public partial class App : Application
     private WindowManager? _windows;
     private NotificationService? _notifications;
     private ClipboardHistory? _clips;
+    private GameStrip? _gameStrip;
     private SettingsWindow? _settings;
     private DispatcherTimer? _colorTimer, _frameTimer, _screenTimer;
     private (string colors, string frame, bool icons) _applied;
@@ -145,6 +146,8 @@ public partial class App : Application
         _status = new SystemStatus();
         if (_replacesTaskbar) _windows = new WindowManager();
         BuildFrames();
+        _gameStrip = new GameStrip(_shellManager.FullScreenHelper,
+            monitor => _surfaces.Select(s => s.frame).FirstOrDefault(f => f.Screen.HMonitor == monitor));
         if (Config.Current.HideDesktopIcons) DesktopIcons.Show(false);
         _started = true;
         if (first) _ = Uncover();
@@ -426,6 +429,7 @@ public partial class App : Application
                 "float" => windows.ToggleFloating,
                 "clipboard" => () => ActiveDrawers?.ToggleClipboard(),
                 "capture" => CaptureScreen,
+                "gamestats" => () => _gameStrip?.Next(),
                 "overview" => windows.ToggleOverview,
                 "aside" => windows.ToggleAside,
                 "setaside" => windows.SetAside,
@@ -585,6 +589,7 @@ public partial class App : Application
         _screenTimer?.Stop();
         _notifications?.Dispose();
         _clips?.Dispose();
+        _gameStrip?.Close();
         if (Config.Current.HideDesktopIcons) DesktopIcons.Show(true);
 
         _winKey?.Dispose();
