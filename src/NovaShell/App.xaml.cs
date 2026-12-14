@@ -420,6 +420,8 @@ public partial class App : Application
                 "close" => windows.CloseActive,
                 "maximize" => windows.ToggleMaximize,
                 "float" => windows.ToggleFloating,
+                "aside" => windows.ToggleAside,
+                "setaside" => windows.SetAside,
                 "tiling" => windows.ToggleTiling,
                 "layout" => windows.NextLayout,
                 _ => throw new InvalidOperationException(action.Id),

@@ -48,6 +48,8 @@ Exiting (`Ctrl+Alt+Shift+Q`) puts everything back. It never goes online: see [PR
 - **Tiling** in a spiral like Hyprland, with windows that slide into place and 9 workspaces on each screen.
 - **Three layouts**: spiral, main and stack, columns. Pick one in Settings → Windows; `Win+Alt+O` changes it in the current workspace only, until restart.
 - **App rules** (Settings → Windows): for each program, choose whether it floats, and which workspace and screen it opens on.
+- **Scratchpad**: set windows aside and call them back in the centre of the screen, above whatever you are doing. They hide again when you switch workspace or click outside.
+  An app rule can open a program there every time.
 - **Multiple screens**: each one has its own bar, frame, panels and workspaces.
 - **Windows controls** (keyboard language, network, Bluetooth, volume, battery) in the bar, separate from the icons of background apps.
   Clicking one opens a small panel next to it: network address and speed, paired Bluetooth devices, audio outputs, battery charge. Right-click opens Windows settings. The keyboard volume keys show NovaShell's own panel.
@@ -70,6 +72,8 @@ Exiting (`Ctrl+Alt+Shift+Q`) puts everything back. It never goes online: see [PR
 | `Win+Ctrl+Shift+arrows` | Resize |
 | `Win+1…9` | Switch workspace |
 | `Win+Shift+1…9` | Move the window to another workspace |
+| `Win+Z` | Show or hide the scratchpad |
+| `Win+Shift+Z` | Set the window aside, or bring it back to the current workspace |
 | `Win+wheel` | Previous or next workspace, on the mouse's screen |
 | `Win+Shift+wheel` | The same, bringing the window along |
 | `Win`+middle button, dragging | The workspace follows the mouse: past a quarter of the screen, or with a quick flick, it switches |

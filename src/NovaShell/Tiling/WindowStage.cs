@@ -193,7 +193,7 @@ internal sealed class WindowStage : IDisposable
         int x = at.Left - _area.Left, y = at.Top - _area.Top;
         Update(thumbnail, new PixelRect
         { Left = x, Top = y, Right = x + Math.Min(at.Width, size.Width), Bottom = y + Math.Min(at.Height, size.Height) },
-            layer.MarginLeft, layer.MarginTop, opacity);
+            layer.MarginLeft, layer.MarginTop, opacity * NativeWindows.OpacityOf(layer.Window));
     }
 
     private static void Update(IntPtr thumbnail, PixelRect destination, int sourceX, int sourceY, double opacity = 1)

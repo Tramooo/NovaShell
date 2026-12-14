@@ -79,6 +79,18 @@ public partial class SideBar : AppBarWindow
     {
         Workspaces.Attach(manager, space);
         Workspaces.Visibility = Visibility.Visible;
+
+        void Update()
+        {
+            bool open = manager.IsAsideOpen(space);
+            AsideButton.Visibility = manager.HasAside ? Visibility.Visible : Visibility.Collapsed;
+            AsideButton.SetResourceReference(BackgroundProperty, open ? "AccentBrush" : "ContainerBrush");
+            AsideIcon.SetResourceReference(System.Windows.Controls.TextBlock.ForegroundProperty, open ? "OnAccentBrush" : "AccentBrush");
+        }
+        AsideButton.Click += (_, _) => manager.ToggleAside(space);
+        manager.Changed += Update;
+        Closed += (_, _) => manager.Changed -= Update;
+        Update();
     }
 
     private void UpdateClock()

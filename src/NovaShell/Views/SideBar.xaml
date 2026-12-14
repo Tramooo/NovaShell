@@ -48,6 +48,12 @@
         <controls:WorkspaceStrip x:Name="Workspaces" DockPanel.Dock="Top" HorizontalAlignment="Center" Margin="0,8,0,0"
                                  Visibility="Collapsed" />
 
+        <!-- Workspace a scomparsa: solo se c'è qualche finestra messa da parte -->
+        <Button x:Name="AsideButton" DockPanel.Dock="Top" Style="{StaticResource BarButton}" HorizontalAlignment="Center"
+                Margin="0,8,0,0" Visibility="Collapsed" ToolTip="{l:Loc 'Finestre messe da parte', 'Windows set aside'}">
+            <TextBlock x:Name="AsideIcon" Text="&#xE81E;" FontFamily="{StaticResource IconFont}" FontSize="15" />
+        </Button>
+
         <!-- In basso: sessione, orologio, controlli di Windows, programmi in background -->
         <Button x:Name="PowerButton" DockPanel.Dock="Bottom" Style="{StaticResource BarButton}" HorizontalAlignment="Center"
                 Margin="0,8,0,0" Click="PowerButton_Click" ToolTip="{l:Loc 'Sessione', 'Session'}">

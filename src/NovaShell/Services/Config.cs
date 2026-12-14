@@ -21,6 +21,8 @@ public sealed class AppRule
     public string Name { get; set; } = "";
     /// <summary>Non entra nei riquadri.</summary>
     public bool Floating { get; set; }
+    /// <summary>Si apre nel workspace a scomparsa; gli altri posti non contano.</summary>
+    public bool Aside { get; set; }
     /// <summary>Da 1 a 9; 0 per quello in uso.</summary>
     public int Workspace { get; set; }
     /// <summary>Nome dello schermo per Windows; vuoto per quello su cui si apre.</summary>

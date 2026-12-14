@@ -29,6 +29,9 @@ internal static class NativeWindows
     private struct MonitorInfo { public int Size; public PixelRect Monitor, Work; public int Flags; }
 
     [StructLayout(LayoutKind.Sequential)]
+    private struct WindowPlacement { public int Length, Flags, Command; public CursorPoint Minimized, Maximized; public PixelRect Normal; }
+
+    [StructLayout(LayoutKind.Sequential)]
     private struct MinMaxInfo { public CursorPoint Reserved, MaxSize, MaxPosition, MinTrack, MaxTrack; }
 
     [DllImport("user32.dll")] private static extern IntPtr SetWinEventHook(uint min, uint max, IntPtr module, WinEventProc proc, uint pid, uint thread, uint flags);
@@ -55,6 +58,8 @@ internal static class NativeWindows
     [DllImport("user32.dll")] private static extern int GetSystemMetrics(int index);
     [DllImport("user32.dll")] private static extern bool GetWindowDisplayAffinity(IntPtr hWnd, out uint affinity);
     [DllImport("user32.dll")] private static extern bool GetMonitorInfo(IntPtr monitor, ref MonitorInfo info);
+    [DllImport("user32.dll")] private static extern bool GetLayeredWindowAttributes(IntPtr hWnd, out uint key, out byte alpha, out uint flags);
+    [DllImport("user32.dll")] private static extern bool SetWindowPlacement(IntPtr hWnd, ref WindowPlacement placement);
     [DllImport("user32.dll", SetLastError = true)] private static extern bool SetWindowPos(IntPtr hWnd, IntPtr after, int x, int y, int cx, int cy, uint flags);
     [DllImport("user32.dll")] private static extern uint SendInput(uint count, byte[] inputs, int size);
     [DllImport("dwmapi.dll")] private static extern int DwmGetWindowAttribute(IntPtr hWnd, int attribute, out PixelRect value, int size);
@@ -211,8 +216,33 @@ internal static class NativeWindows
 
     public static PixelRect FullRect(IntPtr h) => GetWindowRect(h, out var rect) ? rect : default;
 
-    public static void SetRect(IntPtr h, PixelRect r) =>
-        SetWindowPos(h, IntPtr.Zero, r.Left, r.Top, r.Width, r.Height, SWP_NOZORDER | SWP_NOACTIVATE | SWP_ASYNC);
+    public static void SetRect(IntPtr h, PixelRect r)
+    {
+        if (!IsIconic(h) || IsWindowVisible(h))
+        {
+            SetWindowPos(h, IntPtr.Zero, r.Left, r.Top, r.Width, r.Height, SWP_NOZORDER | SWP_NOACTIVATE | SWP_ASYNC);
+            return;
+        }
+        // Nascosta e a icona (il Terminale ci si mette da solo): le si cambia il posto in cui tornerà.
+        // Windows lo vuole rispetto allo spazio lasciato libero dalle barre
+        var info = new MonitorInfo { Size = Marshal.SizeOf<MonitorInfo>() };
+        GetMonitorInfo(MonitorFromPoint((long)((r.Top + r.Bottom) / 2) << 32 | (uint)((r.Left + r.Right) / 2), 2), ref info);
+        int x = info.Work.Left - info.Monitor.Left, y = info.Work.Top - info.Monitor.Top;
+        var placement = new WindowPlacement
+        {
+            Length = Marshal.SizeOf<WindowPlacement>(), Flags = 4, Command = SW_HIDE, // 4 = non aspetta il programma
+            Normal = new PixelRect { Left = r.Left - x, Top = r.Top - y, Right = r.Right - x, Bottom = r.Bottom - y },
+        };
+        SetWindowPlacement(h, ref placement);
+    }
+
+    /// <summary>La mette subito sotto un'altra senza attivarla; con zero, davanti a tutte.</summary>
+    public static void PlaceBehind(IntPtr h, IntPtr above) =>
+        SetWindowPos(h, above, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE | SWP_ASYNC);
+
+    /// <summary>La trasparenza data a tutta la finestra, per esempio all'ombra di NovaShell: le copie di Windows non ne tengono conto.</summary>
+    public static double OpacityOf(IntPtr h) =>
+        GetLayeredWindowAttributes(h, out _, out byte alpha, out uint flags) && (flags & 2) != 0 ? alpha / 255.0 : 1;
 
     /// <summary>Finestra che chiede di non essere ripresa: la sua copia sarebbe nera.</summary>
     public static bool IsProtected(IntPtr h) => GetWindowDisplayAffinity(h, out uint affinity) && affinity != 0;
@@ -238,9 +268,10 @@ internal static class NativeWindows
     /// La nasconde di colpo. Windows altrimenti la fa sfumare per un paio di decimi, quando risulta già nascosta:
     /// cambiando workspace si rivedrebbe per un attimo quella di prima.
     /// </summary>
-    public static void Hide(IntPtr h)
+    /// <param name="fade">Lasciale l'animazione.</param>
+    public static void Hide(IntPtr h, bool fade = false)
     {
-        SetTransitions(h, false);
+        SetTransitions(h, fade);
         ShowWindowAsync(h, SW_HIDE);
     }
 

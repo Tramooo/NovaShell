@@ -237,9 +237,14 @@ public sealed class SettingsWindow : Window
                 Config.Set(_ => rule.Floating = v);
                 Rebuild();
             });
-            Row("Workspace", null, Choices(rule.Workspace, v => Config.Set(_ => rule.Workspace = v),
+            Switch(Lang.T("A scomparsa", "Scratchpad"), Lang.T("Si apre fra le finestre messe da parte", "Opens among the windows set aside"), rule.Aside, v =>
+            {
+                Config.Set(_ => rule.Aside = v);
+                Rebuild();
+            });
+            if (!rule.Aside) Row("Workspace", null, Choices(rule.Workspace, v => Config.Set(_ => rule.Workspace = v),
                 Enumerable.Range(0, WindowManager.WorkspaceCount + 1).Select(i => (i, i == 0 ? Lang.T("In uso", "Current") : $"{i}")).ToArray()));
-            if (windows.Screens.Count > 1)
+            if (!rule.Aside && windows.Screens.Count > 1)
             {
                 Row(Lang.T("Schermo", "Screen"), null, Choices(rule.Screen, v => Config.Set(_ => rule.Screen = v),
                     windows.Screens.Select((s, i) => (s.Name, ScreenName(i))).Prepend(("", Lang.T("In uso", "Current"))).ToArray()));
@@ -261,6 +266,7 @@ public sealed class SettingsWindow : Window
     {
         var parts = new List<string>();
         if (rule.Floating) parts.Add(Lang.T("Libera", "Floating"));
+        if (rule.Aside) return string.Join(" · ", parts.Append(Lang.T("A scomparsa", "Scratchpad")));
         if (rule.Workspace > 0) parts.Add($"Workspace {rule.Workspace}");
         if (rule.Screen.Length > 0)
         {
