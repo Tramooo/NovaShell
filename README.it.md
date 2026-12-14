@@ -69,8 +69,12 @@ Uscendo (`Ctrl+Alt+Shift+Q`) rimette tutto com'era. Non si collega a internet: v
 - **Regole per le app** (Impostazioni → Finestre): per ogni programma scegli se resta libero, in quale workspace e su quale schermo si apre.
 - **9 workspace** per ogni schermo, con indicatore nella barra (clic o rotellina per cambiare). Scorrono in verticale, e con il mouse si trascinano.
 - **Workspace a scomparsa**: metti da parte delle finestre e richiamale al centro dello schermo, sopra quello che stai facendo.
-- **Panoramica dei workspace**: tutti i workspace dello schermo in colonna, con le finestre in diretta, e accanto in grande quello scelto. Un clic per andarci; trascinando una finestra la si sposta, anche dentro e fuori da quello a scomparsa.
   Spariscono da sole se cambi workspace o clicchi fuori. Con una regola un programma si apre sempre lì.
+- **Panoramica dei workspace**: tutti i workspace dello schermo in colonna, con le finestre in diretta, e accanto in grande quello scelto. Un clic per andarci; trascinando una finestra la si sposta, anche dentro e fuori da quello a scomparsa.
+- **Cattura dello schermo**: lo schermo si ferma; trascini una zona, clicchi una finestra o premi `Invio` per tutto lo schermo. L'immagine va subito negli appunti e un avviso permette di salvarla o aprirla. Sopra un gioco a schermo intero si apre invece lo strumento di Windows.
+- **Appunti nel launcher**: `Win+V` mostra gli ultimi testi e immagini copiati. Scrivi per cercare, `Invio` incolla, `Canc` toglie. Restano solo in memoria, e ciò che i gestori di password segnano come riservato non viene letto.
+- **Foto e file dal telefono**: scrivi `>telefono` nel launcher e inquadra il codice con la fotocamera. Non serve un'app, né su iPhone né su Android. I file vanno in `Download`.
+  Funziona solo nella rete di casa, finché il riquadro è aperto e per il primo telefono che inquadra il codice. Fino al PC i file viaggiano non cifrati.
 - **Più schermi**: ognuno ha barra, cornice, pannelli e workspace suoi. Se ne scolleghi uno, le sue finestre passano
   al principale e tornano quando lo ricolleghi.
 - **Controlli di Windows** nella barra: lingua della tastiera, rete, Bluetooth, volume e batteria. Clic per aprire un riquadro accanto all'icona, clic destro per le impostazioni,
@@ -80,7 +84,7 @@ Uscendo (`Ctrl+Alt+Shift+Q`) rimette tutto com'era. Non si collega a internet: v
 - **Launcher** dal basso (tasto `Win` oppure `Alt+Spazio`): cerca tra tutte le app installate, sia classiche sia dello Store.
   - Trova anche le finestre già aperte, in qualunque workspace: `Invio` ti ci porta.
   - Fa i conti: scrivi `12*3,5` o `200+10%`, e `Invio` copia il risultato.
-  - Con `>` elenca i comandi: sfondi, impostazioni, tiling, disposizione, blocca, riavvia, spegni. Per gli ultimi due serve un secondo `Invio`.
+  - Con `>` elenca i comandi: sfondi, impostazioni, cattura, appunti, telefono, tiling, disposizione, blocca, riavvia, spegni. Per gli ultimi due serve un secondo `Invio`.
   - Frecce per muoverti, `Invio` per aprire, `Esc` per chiudere.
 - **Avvio automatico** dei programmi quando manca explorer (chiavi `Run` e `RunOnce`, cartelle Esecuzione automatica).
   - Rispetta le voci disattivate da Gestione attività.
@@ -109,6 +113,8 @@ Tiling, workspace e tasto `Win` sono attivi solo nelle modalità 2 e 3 (vedi sot
 | `Win+Z` | Mostra o nasconde il workspace a scomparsa |
 | `Win+Shift+Z` | Mette da parte la finestra, o la riporta nel workspace in uso |
 | `Win+Tab` | Mostra tutti i workspace: frecce per scegliere, `Invio` per andarci, `Esc` per chiudere |
+| `Win+Shift+S` | Cattura lo schermo |
+| `Win+V` | Incolla qualcosa copiato prima |
 | `Win+rotellina` | Workspace precedente o successivo, sullo schermo del mouse |
 | `Win+Shift+rotellina` | Lo stesso, portando la finestra |
 | `Win`+tasto centrale, trascinando | Il workspace segue il mouse: oltre un quarto dello schermo, o con un colpo veloce, si cambia |
@@ -223,6 +229,9 @@ Le modalità 2 e 3 valgono solo per il tuo utente, dopo esserti disconnesso e ri
 | `Tiling/WindowSnapshot.cs` | Immagine ferma di una finestra che si stringe |
 | `Tiling/WindowStage.cs` | Copia in diretta delle finestre mentre si muovono |
 | `Tiling/WindowManager.Overview.cs`, `Views/OverviewWindow.cs` | Panoramica dei workspace |
+| `Services/ScreenShot.cs`, `Views/CaptureWindow.cs` | Cattura dello schermo |
+| `Services/ClipboardHistory.cs` | Ciò che è stato copiato, per il launcher |
+| `Services/PhoneReceiver.cs`, `PhonePage.cs`, `QrCode.cs`, `Views/PhoneView.cs` | Foto e file dal telefono |
 | `Services/SystemStatus.cs` | Rete, Bluetooth, volume e batteria per la barra |
 | `Tiling/TileTree.cs` | Come si divide lo spazio |
 | `Views/StatusStrip.cs`, `PopoutView.cs` | Icone di rete, Bluetooth, volume e batteria e i loro riquadri |
@@ -247,7 +256,6 @@ Le modalità 2 e 3 valgono solo per il tuo utente, dopo esserti disconnesso e ri
 
 ## Prossimi passi
 
-- Visualizzatore della musica sullo sfondo.
 - Notifiche in modalità senza explorer: da verificare.
 
 ## Code signing policy

@@ -286,6 +286,9 @@ public sealed class SettingsWindow : Window
         Section("Dashboard");
         Switch(Lang.T("Barre della musica", "Music bars"), Lang.T("Attorno alla copertina. L'audio si legge solo mentre si vedono, e non viene registrato", "Around the cover. Audio is read only while they are visible, and is never recorded"), c.MusicBars, v => Config.Set(x => x.MusicBars = v));
 
+        Section("Launcher");
+        Switch(Lang.T("Ricorda ciò che copi", "Remember what you copy"), Lang.T("Gli ultimi testi e immagini, da incollare di nuovo. Solo in memoria: spegnendo il PC spariscono", "The latest texts and images, to paste again. In memory only: they are gone when the PC is turned off"), c.ClipboardHistory, v => Config.Set(x => x.ClipboardHistory = v));
+
         Section(Lang.T("Notifiche", "Notifications"));
         Switch(Lang.T("Leggi le notifiche di Windows", "Read Windows notifications"), Lang.T("Restano sul tuo PC", "They stay on your PC"), c.Notifications, v => Config.Set(x => x.Notifications = v));
         Switch(Lang.T("Avvisi di NovaShell", "NovaShell banners"), Lang.T("Compaiono in alto a destra, nello stile della shell", "Shown at the top right, in the style of the shell"), c.Banners, v => Config.Set(x => x.Banners = v));

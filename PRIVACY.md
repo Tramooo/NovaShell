@@ -3,6 +3,7 @@
 [Italiano sotto](#in-italiano)
 
 NovaShell **does not go online, does not collect data, and sends nothing to anyone**.
+The one thing that uses the network is receiving files from your phone, inside your home network and only when you ask.
 This program will not transfer any information to other networked systems unless specifically requested by the user.
 
 This data stays on your PC:
@@ -14,6 +15,12 @@ This data stays on your PC:
   to move the bars around the cover. It never uses the microphone, and records nothing. Turn it off in Settings → Panels.
 - **Open windows and installed apps**: needed by the bar, tiling and launcher.
 - **Images of your windows**: while windows move, NovaShell shows a copy of them. In memory only, for less than a second.
+- **Screen captures**: taken only when you ask. The image goes to the Windows clipboard, and is written to disk only if you choose Save,
+  or Open, which uses a file in `%TEMP%\NovaShell` that the next Open deletes.
+- **What you copy**: NovaShell remembers the latest texts and images, to let you paste them again. In memory only: they are gone when it closes.
+  What an app marks as private, as password managers do, is not read. Turn it off in Settings → Panels.
+- **Files from your phone**: only while the panel with the code is open, and only on a network Windows treats as private. The PC accepts files from the first phone
+  that scans the code, which is new every time, and saves them in `Downloads`. They are not encrypted on the way: others on the same network could read them.
 - **Network, Bluetooth and audio**: network name, local address, traffic speed, names of paired devices and audio outputs, read from Windows
   for the bar and its panels. In memory only.
 - **Wallpapers**: NovaShell lists the pictures in the wallpaper folder, only while you are choosing one.
@@ -25,6 +32,7 @@ Apps you open from NovaShell follow their own privacy rules.
 
 ## In italiano
 NovaShell **non si collega a internet, non raccoglie dati e non invia niente a nessuno**.
+L'unica cosa che usa la rete è ricevere file dal telefono, dentro la rete di casa e solo quando lo chiedi tu.
 
 Questi dati restano sul tuo PC:
 
@@ -35,6 +43,12 @@ Questi dati restano sul tuo PC:
   per muovere le barre attorno alla copertina. Non usa mai il microfono e non registra niente. Si disattiva in Impostazioni → Pannelli.
 - **Finestre aperte e app installate**: servono a barra, tiling e launcher.
 - **Immagini delle finestre**: mentre le finestre si muovono NovaShell ne mostra una copia. Solo in memoria, per meno di un secondo.
+- **Catture dello schermo**: solo quando le chiedi tu. L'immagine va negli appunti di Windows, e su disco solo se scegli Salva,
+  oppure Apri, che usa un file in `%TEMP%\NovaShell` cancellato dall'Apri successivo.
+- **Ciò che copi**: NovaShell ricorda gli ultimi testi e immagini, per incollarli di nuovo. Solo in memoria: quando si chiude spariscono.
+  Ciò che un programma segna come riservato, come fanno i gestori di password, non viene letto. Si disattiva in Impostazioni → Pannelli.
+- **File dal telefono**: solo finché il riquadro con il codice è aperto, e solo in una rete che Windows considera privata. Il PC accetta file dal primo telefono
+  che inquadra il codice, ogni volta nuovo, e li salva in `Download`. Nel tragitto non sono cifrati: chi è nella stessa rete potrebbe leggerli.
 - **Rete, Bluetooth e audio**: nome della rete, indirizzo locale, velocità del traffico, nomi dei dispositivi associati e delle uscite audio,
   letti da Windows per la barra e i suoi riquadri. Solo in memoria.
 - **Sfondi**: NovaShell elenca le immagini nella cartella degli sfondi, solo mentre ne scegli uno.

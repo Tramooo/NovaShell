@@ -7,7 +7,8 @@ namespace NovaShell.Views;
 /// <summary>Tutti i pannelli di uno schermo e i bordi da cui escono. Ne resta aperto uno alla volta.</summary>
 public sealed class Drawers
 {
-    private readonly Drawer _launcher, _dashboard, _levels, _session, _quick, _banner, _popout;
+    private readonly Drawer _launcher, _dashboard, _levels, _session, _quick, _banner, _popout, _phone;
+    private readonly LauncherView _launcherView = new();
     private readonly PopoutView _popoutView;
     private readonly QuickView _quickView;
     private readonly LevelsView _levelsView;
@@ -15,7 +16,7 @@ public sealed class Drawers
     public Drawers(ScreenFrame frame, NotificationService notifications, SystemStatus status)
     {
         var levels = _levelsView = new LevelsView(frame.Screen);
-        _launcher = new Drawer(frame, AppBarEdge.Bottom, new LauncherView(), length: 560, depth: 470);
+        _launcher = new Drawer(frame, AppBarEdge.Bottom, _launcherView, length: 560, depth: 470);
         _dashboard = new Drawer(frame, AppBarEdge.Top, new DashboardView(), DashboardView.Length, DashboardView.Depth);
         _levels = new Drawer(frame, AppBarEdge.Right, levels, LevelsView.Length, LevelsView.DepthOne);
         _session = new Drawer(frame, AppBarEdge.Left, new SessionView(), SessionView.Length, SessionView.Depth, DrawerAlign.End);
@@ -34,6 +35,10 @@ public sealed class Drawers
             banner.Show(item);
             _banner.OpenPassive();
         };
+        var phone = new PhoneView();
+        _phone = new Drawer(frame, AppBarEdge.Right, phone, PhoneView.FirstLength, PhoneView.Depth, DrawerAlign.Start) { Stays = true };
+        phone.Resized += () => _phone.SetLength(phone.NeededHeight);
+        _bannerView = banner;
         _notifications = notifications;
         if (frame.Screen.Primary) notifications.Arrived += _showBanner; // un avviso solo, non uno per schermo
 
@@ -45,13 +50,28 @@ public sealed class Drawers
         };
     }
 
+    private readonly BannerView _bannerView;
     private readonly NotificationService _notifications;
     private readonly Action<NotificationItem> _showBanner;
 
-    /// <summary>L'avviso non c'è: può stare insieme agli altri.</summary>
+    /// <summary>L'avviso e il riquadro del telefono non ci sono: possono stare insieme agli altri.</summary>
     private Drawer[] All => [_launcher, _dashboard, _levels, _session, _quick, _popout];
 
     public void ToggleLauncher() => Toggle(_launcher);
+
+    /// <summary>Il launcher, già sugli appunti.</summary>
+    public void ToggleClipboard()
+    {
+        CloseOthers(_launcher);
+        if (_launcher.IsOpen && _launcherView.ShowsClips)
+        {
+            _launcher.CloseDrawer();
+            return;
+        }
+        if (!_launcher.IsOpen) _launcher.Open();
+        _launcherView.ShowClips();
+    }
+
     public void ToggleDashboard() => Toggle(_dashboard);
 
     /// <summary>Il volume è appena cambiato dalla tastiera.</summary>
@@ -60,6 +80,22 @@ public sealed class Drawers
         _levelsView.RefreshVolume();
         if (All.All(d => d == _levels || !d.IsOpen)) _levels.OpenBriefly();
     }
+
+    /// <summary>Toglie l'avviso di una cattura, che altrimenti finirebbe in quella dopo. Le notifiche restano: si possono voler catturare.</summary>
+    public bool HideCapture() => _bannerView.IsCapture && _banner.Vanish();
+
+    /// <summary>L'immagine appena catturata, con cosa farne.</summary>
+    public void ShowCapture(System.Windows.Media.Imaging.BitmapSource image, bool copied)
+    {
+        _quick.CloseDrawer(); // esce dallo stesso bordo
+        _bannerView.ShowCapture(image, copied);
+        _banner.OpenPassive();
+    }
+
+    public bool ReceivesFromPhone => _phone.IsOpen;
+
+    /// <summary>Il codice per ricevere foto e file dal telefono. Resta aperto finché non lo si chiude.</summary>
+    public void ReceiveFromPhone() => _phone.OpenPassive();
 
     public void ToggleSession() => Toggle(_session);
 
@@ -107,6 +143,6 @@ public sealed class Drawers
     {
         _notifications.Arrived -= _showBanner;
         _quickView.Detach();
-        foreach (var drawer in All.Append(_banner)) drawer.CloseForReal();
+        foreach (var drawer in All.Append(_banner).Append(_phone)) drawer.CloseForReal();
     }
 }

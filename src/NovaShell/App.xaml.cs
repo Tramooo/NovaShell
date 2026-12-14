@@ -24,6 +24,7 @@ public partial class App : Application
     private SystemStatus? _status;
     private WindowManager? _windows;
     private NotificationService? _notifications;
+    private ClipboardHistory? _clips;
     private SettingsWindow? _settings;
     private DispatcherTimer? _colorTimer, _frameTimer, _screenTimer;
     private (string colors, string frame, bool icons) _applied;
@@ -140,6 +141,7 @@ public partial class App : Application
         {
             foreach (var (frame, _, _) in _surfaces) frame.ShowUnseen(_notifications.HasUnseen);
         };
+        _clips = new ClipboardHistory();
         _status = new SystemStatus();
         if (_replacesTaskbar) _windows = new WindowManager();
         BuildFrames();
@@ -323,6 +325,7 @@ public partial class App : Application
 
         _winKey?.SetShortcuts(BuildShortcuts());
         _notifications?.ApplySettings();
+        _clips?.ApplySettings();
         _windows?.ApplySettings();
     }
 
@@ -409,6 +412,7 @@ public partial class App : Application
         foreach (var action in ShellAction.All)
         {
             if (action.Shortcut is not { } shortcut) continue;
+            if (action.Id == "clipboard" && !Config.Current.ClipboardHistory) continue; // la combinazione torna a Windows
             keys[(shortcut.Modifiers, shortcut.Key)] = action.Id switch
             {
                 "dashboard" => ToggleDashboard,
@@ -420,6 +424,8 @@ public partial class App : Application
                 "close" => windows.CloseActive,
                 "maximize" => windows.ToggleMaximize,
                 "float" => windows.ToggleFloating,
+                "clipboard" => () => ActiveDrawers?.ToggleClipboard(),
+                "capture" => CaptureScreen,
                 "overview" => windows.ToggleOverview,
                 "aside" => windows.ToggleAside,
                 "setaside" => windows.SetAside,
@@ -445,12 +451,49 @@ public partial class App : Application
         return keys;
     }
 
+    /// <summary>Si sceglie una zona o una finestra: l'immagine finisce negli appunti.</summary>
+    public void CaptureScreen()
+    {
+        IntPtr foreground = WindowTools.GetForegroundWindow();
+        // Se è di NovaShell è la cattura stessa, già aperta: richiamandola si annulla
+        if (NativeWindows.IsFullScreen(foreground) && NativeWindows.ProcessOf(foreground) != Environment.ProcessId)
+        {
+            // Coprire un gioco a schermo intero potrebbe ridurlo a icona: lì ci pensa lo strumento di Windows
+            try
+            {
+                Process.Start(new ProcessStartInfo("ms-screenclip:") { UseShellExecute = true });
+            }
+            catch (System.ComponentModel.Win32Exception ex)
+            {
+                Log("Strumento di cattura di Windows non disponibile", ex);
+            }
+            return;
+        }
+        bool hidden = false;
+        foreach (var (_, drawers, _) in _surfaces) hidden |= drawers.HideCapture();
+        if (hidden) WindowTools.WaitForScreen();
+        CaptureWindow.Start(AllScreens(), async (image, monitor) =>
+        {
+            bool copied = await ScreenShot.Copy(image);
+            var drawers = _surfaces.FirstOrDefault(s => s.frame.Screen.HMonitor == monitor).drawers ?? ActiveDrawers;
+            drawers?.ShowCapture(image, copied);
+        });
+    }
+
+    /// <summary>Uno solo per volta, anche con più schermi.</summary>
+    public void ReceiveFromPhone()
+    {
+        if (!_surfaces.Any(s => s.drawers.ReceivesFromPhone)) ActiveDrawers?.ReceiveFromPhone();
+    }
+
     public void ToggleLauncher() => ActiveDrawers?.ToggleLauncher();
     public void ToggleDashboard() => ActiveDrawers?.ToggleDashboard();
     public void ToggleQuick() => ActiveDrawers?.ToggleQuick();
     public void ToggleSession() => ActiveDrawers?.ToggleSession();
 
     public WallpaperService? Wallpaper => _wallpaper;
+
+    public ClipboardHistory? Clips => _clips;
 
     /// <summary>Null accanto alla taskbar di Windows, dove le finestre non sono gestite da qui.</summary>
     public WindowManager? WindowManager => _windows;
@@ -541,6 +584,7 @@ public partial class App : Application
         _frameTimer?.Stop();
         _screenTimer?.Stop();
         _notifications?.Dispose();
+        _clips?.Dispose();
         if (Config.Current.HideDesktopIcons) DesktopIcons.Show(true);
 
         _winKey?.Dispose();

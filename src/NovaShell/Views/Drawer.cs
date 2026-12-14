@@ -47,6 +47,9 @@ public sealed class Drawer : Window
 
     public bool IsOpen { get; private set; }
 
+    /// <summary>Non si chiude usando un'altra finestra.</summary>
+    public bool Stays { get; init; }
+
     /// <param name="length">Dimensione lungo il bordo.</param>
     /// <param name="depth">Quanto sporge dal bordo.</param>
     public Drawer(ScreenFrame frame, AppBarEdge edge, FrameworkElement content, double length, double depth,
@@ -80,7 +83,7 @@ public sealed class Drawer : Window
         _hoverTimer.Tick += (_, _) => CloseIfMouseLeft();
         Deactivated += (_, _) =>
         {
-            if (!IsOpen) return;
+            if (!IsOpen || Stays) return;
             _deactivatedAt = Environment.TickCount64;
             CloseDrawer();
         };
@@ -200,6 +203,17 @@ public sealed class Drawer : Window
         if (IsActive && _previousWindow != IntPtr.Zero) WindowTools.SetForegroundWindow(_previousWindow);
         _previousWindow = IntPtr.Zero;
         Animate(0, 220, new CubicEase { EasingMode = EasingMode.EaseIn });
+    }
+
+    /// <summary>Sparisce subito, senza animazione.</summary>
+    /// <returns>Vero se si vedeva.</returns>
+    public bool Vanish()
+    {
+        if (!IsVisible) return false;
+        CloseDrawer();
+        _panel.BeginAnimation(DrawerPanel.ProgressProperty, null);
+        Hide();
+        return true;
     }
 
     private void Animate(double to, int milliseconds, IEasingFunction easing)

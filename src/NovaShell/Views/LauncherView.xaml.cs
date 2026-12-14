@@ -40,6 +40,10 @@ public partial class LauncherView : UserControl, IDrawerContent
     private long _confirmingSince;
     private bool _enterDown; // tenere premuto Invio non vale come conferma
 
+    private IntPtr _target; // finestra in cui incollare
+    private bool _pasting;
+
+    private static string ClipsWord => Lang.T("appunti", "clipboard");
     private static string WallpaperWord => Lang.T("sfondi", "wallpaper");
 
     public event Action? CloseRequested;
@@ -54,6 +58,7 @@ public partial class LauncherView : UserControl, IDrawerContent
     public void OnOpened()
     {
         _windows = App.Instance.WindowManager?.OpenWindows() ?? [];
+        _target = WindowTools.GetForegroundWindow(); // il launcher lo diventa subito dopo
         (_confirming, _enterDown) = (null, false);
         SearchBox.Text = string.Empty;
         ApplyFilter();
@@ -76,6 +81,22 @@ public partial class LauncherView : UserControl, IDrawerContent
 
         yield return new("\uEB9F", Lang.T("Cambia sfondo", "Change wallpaper"), WallpaperWord, ShowWallpapers);
         yield return new("\uE713", Lang.T("Impostazioni di NovaShell", "NovaShell settings"), Lang.T("impostazioni", "settings"), Closing(App.Instance.ShowSettings));
+        if (Config.Current.ClipboardHistory)
+            yield return new("\uE77F", Lang.T("Incolla qualcosa copiato prima", "Paste something copied earlier"), ClipsWord, ShowClips);
+        yield return new("\uE722", Lang.T("Cattura lo schermo", "Capture the screen"), Lang.T("cattura", "capture"), () =>
+        {
+            CloseRequested?.Invoke();
+            // Quando il launcher è sparito, o ci finirebbe dentro anche lui
+            var later = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(260 * Config.Current.AnimationScale + 60) };
+            later.Tick += (_, _) =>
+            {
+                later.Stop();
+                App.Instance.CaptureScreen();
+            };
+            later.Start();
+        });
+        yield return new("\uE8EA", Lang.T("Ricevi foto e file dal telefono", "Receive photos and files from your phone"), Lang.T("telefono", "phone"),
+            Closing(App.Instance.ReceiveFromPhone));
         if (App.Instance.WindowManager is { } windows)
         {
             yield return new("\uECA5", WindowManager.IsTiling ? Lang.T("Sospendi il tiling", "Pause tiling") : Lang.T("Riattiva il tiling", "Resume tiling"),
@@ -110,10 +131,16 @@ public partial class LauncherView : UserControl, IDrawerContent
         Results.SelectedIndex = index;
     }
 
-    private void ShowWallpapers()
+    private void ShowWallpapers() => Type($">{WallpaperWord} ");
+
+    public void ShowClips() => Type($">{ClipsWord} ");
+
+    public bool ShowsClips => ClipsQuery(SearchBox.Text) != null;
+
+    private void Type(string text)
     {
-        SearchBox.Text = $">{WallpaperWord} ";
-        SearchBox.CaretIndex = SearchBox.Text.Length;
+        SearchBox.Text = text;
+        SearchBox.CaretIndex = text.Length;
     }
 
     private void Wallpapers_Click(object sender, RoutedEventArgs e)
@@ -124,10 +151,14 @@ public partial class LauncherView : UserControl, IDrawerContent
     }
 
     /// <summary>Quello che segue ">sfondi" o ">wallpaper", in qualunque lingua sia l'interfaccia; null se è un'altra ricerca.</summary>
-    private static string? WallpaperQuery(string text)
+    private static string? WallpaperQuery(string text) => QueryAfter(text, "sfondi", "sfondo", "wallpaper", "wallpapers");
+
+    private static string? ClipsQuery(string text) => Config.Current.ClipboardHistory ? QueryAfter(text, "appunti", "clipboard") : null;
+
+    private static string? QueryAfter(string text, params string[] commands)
     {
         var words = text.StartsWith('>') ? text[1..].TrimStart().Split(' ', 2) : [];
-        return words.Length > 0 && words[0].ToLowerInvariant() is "sfondi" or "sfondo" or "wallpaper" or "wallpapers"
+        return words.Length > 0 && commands.Contains(words[0], StringComparer.OrdinalIgnoreCase)
             ? words.ElementAtOrDefault(1)?.Trim() ?? "" : null;
     }
 
@@ -183,7 +214,10 @@ public partial class LauncherView : UserControl, IDrawerContent
         Wallpapers.Close();
 
         IEnumerable<object> filtered = _apps;
-        if (query.StartsWith('>'))
+        string? clips = ClipsQuery(SearchBox.Text);
+        var copied = App.Instance.Clips?.Items ?? [];
+        if (clips != null) filtered = clips.Length == 0 ? copied : copied.Where(c => c.Matches(clips));
+        else if (query.StartsWith('>'))
         {
             string word = query[1..].TrimStart();
             filtered = Commands().Where(c => c.Keyword.StartsWith(word, StringComparison.CurrentCultureIgnoreCase) || (word.Length > 0 && Score(c.Name, word) > 0))
@@ -208,6 +242,8 @@ public partial class LauncherView : UserControl, IDrawerContent
             Results.SelectedIndex = 0;
             Results.ScrollIntoView(Results.Items[0]);
         }
+        EmptyMessage.Text = clips != null && copied.Count == 0
+            ? Lang.T("Qui compare ciò che copi", "What you copy appears here") : Lang.T("Nessun risultato", "No results");
         EmptyMessage.Visibility = query.Length > 0 && Results.Items.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
     }
 
@@ -261,6 +297,26 @@ public partial class LauncherView : UserControl, IDrawerContent
                 Copy(result.Value);
                 CloseRequested?.Invoke();
                 break;
+            case Clip clip when !_enterDown: // Invio ancora premuto dal comando che ha aperto l'elenco
+                _ = Paste(clip);
+                break;
+        }
+    }
+
+    private async Task Paste(Clip clip)
+    {
+        if (_pasting) return;
+        _pasting = true;
+        try
+        {
+            IntPtr target = _target;
+            bool copied = await ClipboardHistory.Copy(clip);
+            CloseRequested?.Invoke();
+            if (copied) await ClipboardHistory.PasteInto(target);
+        }
+        finally
+        {
+            _pasting = false;
         }
     }
 
@@ -298,6 +354,13 @@ public partial class LauncherView : UserControl, IDrawerContent
                 break;
             case Key.Down: MoveSelection(+1); break;
             case Key.Up: MoveSelection(-1); break;
+            // Toglie una voce, per esempio una password; se il cursore è in mezzo al testo serve a quello
+            case Key.Delete when Results.SelectedItem is Clip clip && SearchBox.SelectionLength == 0 && SearchBox.CaretIndex == SearchBox.Text.Length:
+                int index = Results.SelectedIndex;
+                App.Instance.Clips?.Remove(clip);
+                ApplyFilter();
+                MoveSelection(index);
+                break;
             default: return;
         }
         e.Handled = true;
@@ -318,7 +381,8 @@ public partial class LauncherView : UserControl, IDrawerContent
     private void Results_MouseUp(object sender, MouseButtonEventArgs e)
     {
         // Solo se il clic è su una voce, non sulla barra di scorrimento
-        if (e.ChangedButton == MouseButton.Left
-            && (e.OriginalSource as FrameworkElement)?.DataContext is AppEntry or LauncherCommand or LauncherWindow or LauncherResult) LaunchSelected();
+        if (e.ChangedButton != MouseButton.Left || (e.OriginalSource as FrameworkElement)?.DataContext is not { } item || !Results.Items.Contains(item)) return;
+        Results.SelectedItem = item; // le voci non prendono il focus, quindi il clic da solo non le sceglie
+        LaunchSelected();
     }
 }

@@ -125,6 +125,16 @@ public static class WindowTools
         return IntPtr.Zero;
     }
 
+    /// <summary>Aspetta che Windows abbia ridisegnato lo schermo.</summary>
+    public static void WaitForScreen()
+    {
+        DwmFlush();
+        DwmFlush();
+    }
+
+    [DllImport("dwmapi.dll")]
+    private static extern int DwmFlush();
+
     public static void Place(Window window, IntPtr after, int x, int y, int width, int height) =>
         SetWindowPos(HandleOf(window), after, x, y, width, height, SWP_NOACTIVATE);
 }

@@ -63,6 +63,29 @@
                                        Foreground="{DynamicResource SubtleTextBrush}" />
                         </DockPanel>
                     </DataTemplate>
+                    <DataTemplate DataType="{x:Type l:ClipText}">
+                        <DockPanel Height="30">
+                            <TextBlock DockPanel.Dock="Left" Text="&#xE8A5;" FontFamily="{StaticResource IconFont}" FontSize="18" Width="28" Margin="0,0,14,0"
+                                       TextAlignment="Center" VerticalAlignment="Center" Foreground="{DynamicResource AccentBrush}" />
+                            <TextBlock DockPanel.Dock="Right" Text="{Binding When}" FontSize="12" Margin="12,1,0,0" VerticalAlignment="Center"
+                                       Foreground="{DynamicResource SubtleTextBrush}" />
+                            <TextBlock Text="{Binding Preview}" FontSize="14" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                        </DockPanel>
+                    </DataTemplate>
+                    <DataTemplate DataType="{x:Type l:ClipImage}">
+                        <DockPanel Height="60">
+                            <Border DockPanel.Dock="Left" Width="100" CornerRadius="8" Margin="0,0,14,0">
+                                <Border.Background>
+                                    <ImageBrush ImageSource="{Binding Preview}" Stretch="UniformToFill" />
+                                </Border.Background>
+                            </Border>
+                            <TextBlock DockPanel.Dock="Right" Text="{Binding When}" FontSize="12" Margin="12,1,0,0" VerticalAlignment="Center"
+                                       Foreground="{DynamicResource SubtleTextBrush}" />
+                            <TextBlock DockPanel.Dock="Left" Text="{Binding Name}" FontSize="14" VerticalAlignment="Center" />
+                            <TextBlock Text="{Binding Size}" FontSize="12" Margin="12,1,0,0" VerticalAlignment="Center"
+                                       Foreground="{DynamicResource SubtleTextBrush}" />
+                        </DockPanel>
+                    </DataTemplate>
                     <DataTemplate DataType="{x:Type views:LauncherCommand}">
                         <StackPanel Orientation="Horizontal" Height="30">
                             <TextBlock Text="{Binding Glyph}" FontFamily="{StaticResource IconFont}" FontSize="18" Width="28" Margin="0,0,14,0"

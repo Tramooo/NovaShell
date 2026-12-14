@@ -52,6 +52,10 @@ Exiting (`Ctrl+Alt+Shift+Q`) puts everything back. It never goes online: see [PR
 - **App rules** (Settings → Windows): for each program, choose whether it floats, and which workspace and screen it opens on.
 - **Scratchpad**: set windows aside and call them back in the centre of the screen, above whatever you are doing. They hide again when you switch workspace or click outside.
 - **Workspace overview**: all the workspaces of the screen in a column, with their windows live, and the selected one large beside it. Click to go there, drag a window to move it, also in and out of the scratchpad.
+- **Screen capture**: the screen freezes; drag an area, click a window or press `Enter` for the whole screen. The image goes straight to the clipboard, and a banner lets you save or open it. Over a full-screen game, Windows' own tool opens instead.
+- **Clipboard in the launcher**: `Win+V` lists the latest texts and images you copied. Type to search, `Enter` pastes, `Del` removes. Kept in memory only; what password managers mark as private is never read.
+- **Photos and files from your phone**: type `>phone` in the launcher and scan the code with the camera. No app needed, on iPhone or Android. Files go to `Downloads`.
+  It works on your home network only, while the panel is open, and only for the first phone that scans the code. Files are not encrypted on their way to the PC.
   An app rule can open a program there every time.
 - **Multiple screens**: each one has its own bar, frame, panels and workspaces.
 - **Windows controls** (keyboard language, network, Bluetooth, volume, battery) in the bar, separate from the icons of background apps.
@@ -78,6 +82,8 @@ Exiting (`Ctrl+Alt+Shift+Q`) puts everything back. It never goes online: see [PR
 | `Win+Z` | Show or hide the scratchpad |
 | `Win+Shift+Z` | Set the window aside, or bring it back to the current workspace |
 | `Win+Tab` | Show all workspaces: arrows to choose, `Enter` to go there, `Esc` to close |
+| `Win+Shift+S` | Capture the screen |
+| `Win+V` | Paste something copied earlier |
 | `Win+wheel` | Previous or next workspace, on the mouse's screen |
 | `Win+Shift+wheel` | The same, bringing the window along |
 | `Win`+middle button, dragging | The workspace follows the mouse: past a quarter of the screen, or with a quick flick, it switches |

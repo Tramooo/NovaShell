@@ -217,6 +217,13 @@ public sealed class WinKeyService : IDisposable
         SendInput((uint)neutral.Length, neutral, Marshal.SizeOf<KeyInput>());
     }
 
+    /// <summary>Ctrl+V nella finestra in primo piano.</summary>
+    public static void SendPaste()
+    {
+        KeyInput[] inputs = [Press(VK_CONTROL, 0), Press(0x56, 0), Press(0x56, KEYEVENTF_KEYUP), Press(VK_CONTROL, KEYEVENTF_KEYUP)];
+        SendInput((uint)inputs.Length, inputs, Marshal.SizeOf<KeyInput>());
+    }
+
     private void EndCapture(Shortcut? shortcut)
     {
         var done = _capture;
