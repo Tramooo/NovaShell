@@ -91,6 +91,8 @@ With the mouse: drag a window onto another to swap them, onto another screen to 
 - Windows of programs run as administrator can't be moved, and shortcuts don't respond while one is active.
 - Windows are never made smaller than their app allows: they only overlap when the screen has no room left for all of them.
 - If NovaShell closes unexpectedly, start it again or run `NovaShell.exe --restore` to bring back windows, taskbar and colours.
+- With *Start with Windows → First* (Settings → System), NovaShell starts before explorer and loads it out of sight. If it ever
+  gets stuck on an empty screen, press `Ctrl+Alt+Del`, sign out and back in: that time explorer starts in view.
 - Code comments, the error log and the scripts are in Italian.
 
 ## Building

@@ -16,9 +16,6 @@ namespace NovaShell;
 
 public partial class App : Application
 {
-    [DllImport("user32.dll")]
-    private static extern IntPtr GetShellWindow();
-
     private static Mutex? _singleInstance;
 
     private ShellManager? _shellManager;
@@ -37,6 +34,11 @@ public partial class App : Application
     private HotkeyService? _hotkeys;
     private WinKeyService? _winKey;
     private bool _started;
+    private readonly List<CoverWindow> _covers = new();
+    private readonly HashSet<IntPtr> _cloaked = new();
+    private DispatcherTimer? _coverTimer;
+    /// <summary>C'è solo mentre NovaShell parte prima di explorer: se lo si trova all'avvio, la volta prima è andata male.</summary>
+    private static string StartingFile => Path.Combine(DataFolder, "avvio.txt");
 
     /// <summary>True quando NovaShell è la shell di Windows al posto di explorer.</summary>
     public static bool IsShellMode { get; private set; }
@@ -46,7 +48,7 @@ public partial class App : Application
     public static readonly string DataFolder =
         Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "NovaShell");
 
-    protected override void OnStartup(StartupEventArgs e)
+    protected override async void OnStartup(StartupEventArgs e)
     {
         base.OnStartup(e);
 
@@ -77,7 +79,8 @@ public partial class App : Application
             {
                 // Avvio fallito: senza barra l'utente resterebbe davanti a uno schermo vuoto.
                 ShowExplorerTaskbar();
-                if (IsShellMode) RestoreExplorer();
+                ExplorerHost.ShowTaskbars();
+                RestoreExplorer();
                 Environment.Exit(1);
             }
         };
@@ -87,14 +90,17 @@ public partial class App : Application
             WindowManager.ShowLeftovers();
             WindowsColors.Restore();
             ShowExplorerTaskbar();
-            if (IsShellMode) RestoreExplorer();
+            if (!_started) ExplorerHost.ShowTaskbars();
+            if (IsShellMode || !_started) RestoreExplorer();
         };
         // Uscendo dall'account la taskbar va lasciata com'era
         SessionEnding += (_, _) => ShowExplorerTaskbar();
 
         // --shell forza la modalità shell (utile per i test); altrimenti la deduciamo dal registro.
+        // Se invece Windows la avvia per prima, explorer lo carica lei, dietro a una copertura.
+        bool first = !ExplorerHost.IsRunning && (Autostart.IsFirst || e.Args.Contains(Autostart.FirstArgument, StringComparer.OrdinalIgnoreCase));
         IsShellMode = e.Args.Contains("--shell", StringComparer.OrdinalIgnoreCase)
-                      || (EnvironmentHelper.IsAppConfiguredAsShell && GetShellWindow() == IntPtr.Zero);
+                      || (!first && EnvironmentHelper.IsAppConfiguredAsShell && !ExplorerHost.IsRunning);
         // Senza questo ManagedShell crede che ci sia explorer e non riserva lo spazio di barra e cornice.
         EnvironmentHelper.IsAppRunningAsShell = IsShellMode;
         // --beside, per lo sviluppo: accanto alla taskbar, senza toccare finestre, tasto Win e colori
@@ -104,6 +110,7 @@ public partial class App : Application
         if (IsShellMode) ShellHelper.SetShellReadyEvent();
 
         _wallpaper = new WallpaperService(); // prima delle finestre: imposta anche i colori
+        if (first) await StartExplorerBehind();
         if (!Config.Current.Welcomed && new WelcomeWindow().ShowDialog() != true)
         {
             if (IsShellMode) RestoreExplorer();
@@ -121,6 +128,7 @@ public partial class App : Application
             _shellManager.ExplorerHelper.HideExplorerTaskbar = true;
         }
 
+        hideExplorerTaskbar &= !IsShellMode; // explorer non è partito: si va avanti senza
         _replacesTaskbar = IsShellMode || hideExplorerTaskbar;
         Theme.SyncWindows = _replacesTaskbar && Config.Current.SyncWindows;
         if (Theme.SyncWindows) _wallpaper.ReapplyColors();
@@ -137,6 +145,7 @@ public partial class App : Application
         BuildFrames();
         if (Config.Current.HideDesktopIcons) DesktopIcons.Show(false);
         _started = true;
+        if (first) _ = Uncover();
 
         _hotkeys = new HotkeyService();
         // Alt+Spazio: launcher
@@ -159,11 +168,79 @@ public partial class App : Application
         if (IsShellMode)
         {
             // Explorer avvia i programmi di "Esecuzione automatica": senza di lui lo facciamo noi.
-            Task.Run(StartupRunner.RunAll);
+            _ = Task.Run(StartupRunner.RunAll);
         }
 
         _applied = Snapshot();
         Config.Changed += ApplySettings;
+    }
+
+    /// <summary>Copre gli schermi con lo sfondo e carica explorer dietro.</summary>
+    private async Task StartExplorerBehind()
+    {
+        // La volta prima NovaShell si è fermata a metà: niente copertura, così se ricapita resta comunque explorer
+        bool failed = File.Exists(StartingFile);
+        if (failed) Log("L'ultimo avvio prima di explorer non è finito: questa volta explorer parte in vista");
+        else
+        {
+            File.WriteAllText(StartingFile, "");
+            // Al primo avvio c'è il benvenuto, che la copertura nasconderebbe
+            if (Config.Current.Welcomed)
+            {
+                foreach (var screen in AppBarScreen.FromAllScreens())
+                {
+                    var cover = new CoverWindow(screen, _wallpaper!.CurrentPath);
+                    _covers.Add(cover);
+                    cover.Show();
+                }
+                await Dispatcher.InvokeAsync(() => { }, DispatcherPriority.ContextIdle); // disegnata, prima di andare avanti
+                WindowTools.Appearing = Conceal;
+                _coverTimer = new DispatcherTimer(TimeSpan.FromMilliseconds(10), DispatcherPriority.Send, (_, _) => KeepCovered(), Dispatcher);
+                ExplorerHost.HideTaskbars();
+            }
+        }
+        ShellHelper.SetShellReadyEvent(); // Windows toglie la schermata di benvenuto
+
+        if (await ExplorerHost.StartAsync(TimeSpan.FromSeconds(30))) return;
+        Log("Explorer non è partito: NovaShell continua senza");
+        ExplorerHost.StopHiding();
+        IsShellMode = EnvironmentHelper.IsAppRunningAsShell = true;
+    }
+
+    /// <summary>
+    /// Barra, cornice e finestre si rimettono davanti da sole mentre si sistemano:
+    /// la copertura torna ogni volta in cima, e quelle di NovaShell restano invisibili finché non hanno finito.
+    /// </summary>
+    private void KeepCovered()
+    {
+        if (_covers.Count == 0) return;
+        var covers = _covers.Select(WindowTools.HandleOf).ToList();
+        foreach (IntPtr window in WindowTools.OwnWindows())
+            if (!covers.Contains(window)) Conceal(window);
+        foreach (var cover in _covers) cover.Raise();
+    }
+
+    private void Conceal(IntPtr window)
+    {
+        if (_cloaked.Add(window)) WindowTools.Cloak(window, true);
+    }
+
+    /// <summary>Barra e cornice sono pronte: toglie la copertura appena sono disegnate.</summary>
+    private async Task Uncover()
+    {
+        KeepCovered();
+        await Dispatcher.InvokeAsync(() => { }, DispatcherPriority.ContextIdle);
+        await Task.Delay(400);
+        _coverTimer?.Stop();
+        WindowTools.Appearing = null;
+        KeepCovered();
+        foreach (IntPtr window in _cloaked) WindowTools.Cloak(window, false);
+        _cloaked.Clear();
+        await Task.Delay(50);
+        foreach (var cover in _covers) cover.FadeOut();
+        _covers.Clear();
+        ExplorerHost.StopHiding(); // da qui ci pensa ManagedShell
+        File.Delete(StartingFile);
     }
 
     private static List<AppBarScreen> AllScreens() => AppBarScreen.FromAllScreens().OrderByDescending(s => s.Primary).ToList();
@@ -514,9 +591,7 @@ public partial class App : Application
         if (Process.GetProcessesByName("explorer").Length > 0) return;
         try
         {
-            Process.Start(new ProcessStartInfo(
-                Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Windows), "explorer.exe"))
-            { UseShellExecute = true });
+            ExplorerHost.Start();
         }
         catch (Exception ex)
         {

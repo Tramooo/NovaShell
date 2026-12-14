@@ -144,6 +144,11 @@ NovaShell circa 80.
 .\scripts\install-shell.ps1
 ```
 
+In Impostazioni → Sistema, **Per prima** la fa partire prima di explorer: lo sfondo copre lo schermo finché la barra
+non è pronta, ed explorer si carica dietro senza vedersi. Se NovaShell non riesce a partire, riapre explorer.
+Se si blocca del tutto e lo schermo resta vuoto: `Ctrl+Alt+Canc` → *Disconnetti*, poi rientra; quella volta explorer parte in vista.
+Con gli script: `install-shell.ps1 -PerPrima`.
+
 ### 3. Senza explorer
 
 NovaShell prende il posto di explorer. Usa meno RAM, ma **Impostazioni**, **Calcolatrice** e le altre app UWP
@@ -195,6 +200,7 @@ Le modalità 2 e 3 valgono solo per il tuo utente, dopo esserti disconnesso e ri
 | `Services/Lang.cs` | Testi in italiano e inglese |
 | `Services/Config.cs` | Preferenze salvate |
 | `Services/Autostart.cs` | Avvio con Windows |
+| `Services/ExplorerHost.cs`, `Views/CoverWindow.cs` | Avvio prima di explorer: lo carica dietro a una copertura |
 | `Views/WelcomeWindow.cs` | Primo avvio: cosa cambia e consensi |
 | `Services/Shortcuts.cs` | Azioni e combinazioni di tasti |
 | `Services/NotificationService.cs`, `RadioService.cs` | Notifiche, Wi-Fi e Bluetooth |

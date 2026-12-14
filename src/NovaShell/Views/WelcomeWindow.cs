@@ -41,7 +41,7 @@ public sealed class WelcomeWindow : Window
         bool shell = App.IsShellMode;
         _colors = Choice(page, Lang.T("Colora anche Windows", "Colour Windows too"), Lang.T("Modalità scura e colore principale presi dallo sfondo", "Dark mode, and an accent colour taken from the wallpaper"), Config.Current.SyncWindows);
         _notifications = Choice(page, Lang.T("Mostra le notifiche", "Show notifications"), Lang.T("NovaShell le legge da Windows. Restano sul tuo PC", "NovaShell reads them from Windows. They stay on your PC"), Config.Current.Notifications);
-        _autostart = Choice(page, Lang.T("Avvia con Windows", "Start with Windows"), null, !shell && Autostart.IsOn);
+        _autostart = Choice(page, Lang.T("Avvia con Windows", "Start with Windows"), null, !shell && (Autostart.IsOn || Autostart.IsFirst));
         if (shell) ((UIElement)((FrameworkElement)_autostart.Parent).Parent).Visibility = Visibility.Collapsed; // parte già da sola
 
         page.Children.Add(Paragraph(Lang.T("Per uscire in qualsiasi momento: Ctrl + Alt + Shift + Q.\nNovaShell non si collega a internet e non raccoglie dati.", "To exit at any time: Ctrl + Alt + Shift + Q.\nNovaShell does not go online and collects no data."), 12, 18));
@@ -80,7 +80,7 @@ public sealed class WelcomeWindow : Window
             c.Welcomed = true;
         });
         Config.Flush();
-        if (!App.IsShellMode) Autostart.Set(_autostart.IsChecked == true);
+        if (!App.IsShellMode && !(Autostart.IsFirst && _autostart.IsChecked == true)) Autostart.Set(_autostart.IsChecked == true);
         DialogResult = true;
     }
 

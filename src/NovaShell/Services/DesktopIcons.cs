@@ -11,7 +11,15 @@ public static class DesktopIcons
     [DllImport("user32.dll")]
     private static extern bool ShowWindowAsync(IntPtr hWnd, int command);
 
+    public static bool Exist => Find() != IntPtr.Zero;
+
     public static void Show(bool visible)
+    {
+        IntPtr icons = Find();
+        if (icons != IntPtr.Zero) ShowWindowAsync(icons, visible ? 8 : 0);
+    }
+
+    private static IntPtr Find()
     {
         IntPtr view = FindWindowEx(FindWindowEx(IntPtr.Zero, IntPtr.Zero, "Progman", null), IntPtr.Zero, "SHELLDLL_DefView", null);
         // Con alcuni sfondi Windows sposta il desktop dentro una finestra WorkerW
@@ -19,7 +27,6 @@ public static class DesktopIcons
              view == IntPtr.Zero && (worker = FindWindowEx(IntPtr.Zero, worker, "WorkerW", null)) != IntPtr.Zero;)
             view = FindWindowEx(worker, IntPtr.Zero, "SHELLDLL_DefView", null);
 
-        IntPtr icons = view == IntPtr.Zero ? IntPtr.Zero : FindWindowEx(view, IntPtr.Zero, "SysListView32", null);
-        if (icons != IntPtr.Zero) ShowWindowAsync(icons, visible ? 8 : 0);
+        return view == IntPtr.Zero ? IntPtr.Zero : FindWindowEx(view, IntPtr.Zero, "SysListView32", null);
     }
 }

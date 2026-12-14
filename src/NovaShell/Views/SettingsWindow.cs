@@ -309,7 +309,11 @@ public sealed class SettingsWindow : Window
 
         Section(Lang.T("Avvio", "Startup"));
         if (App.IsShellMode) Fixed(Lang.T("Avvia con Windows", "Start with Windows"), Lang.T("Sempre, al posto di explorer", "Always, in place of explorer"));
-        else Switch(Lang.T("Avvia con Windows", "Start with Windows"), null, Autostart.IsOn, Autostart.Set);
+        else Row(Lang.T("Avvia con Windows", "Start with Windows"),
+            Lang.T("«Per prima» copre lo schermo con lo sfondo finché la barra non è pronta: explorer si carica dietro, senza vedersi",
+                   "«First» covers the screen with your wallpaper until the bar is ready: explorer loads behind it, out of sight"),
+            Choices(Autostart.IsFirst ? 2 : Autostart.IsOn ? 1 : 0, when => { if (when == 2) Autostart.SetFirst(); else Autostart.Set(when == 1); },
+                (0, "No"), (1, Lang.T("Dopo explorer", "After explorer")), (2, Lang.T("Per prima", "First"))));
 
         Section("NovaShell");
         Fixed(Lang.T("Versione", "Version"), typeof(App).Assembly.GetName().Version!.ToString(3));

@@ -49,6 +49,39 @@ public static class WindowTools
     [DllImport("user32.dll")]
     public static extern bool SetForegroundWindow(IntPtr hWnd);
 
+    private delegate bool EnumProc(IntPtr hWnd, IntPtr param);
+
+    [DllImport("user32.dll")]
+    private static extern bool EnumThreadWindows(uint thread, EnumProc callback, IntPtr param);
+
+    [DllImport("kernel32.dll")]
+    private static extern uint GetCurrentThreadId();
+
+    [DllImport("dwmapi.dll")]
+    private static extern int DwmSetWindowAttribute(IntPtr hWnd, int attribute, ref int value, int size);
+
+    [DllImport("user32.dll")]
+    private static extern bool IsWindowVisible(IntPtr hWnd);
+
+    /// <summary>
+    /// Le finestre visibili di NovaShell. Quelle nascoste no: WPF ne usa una come proprietaria
+    /// di ogni finestra fuori dalla taskbar, e quello che si fa a lei vale anche per l'altra.
+    /// </summary>
+    public static List<IntPtr> OwnWindows()
+    {
+        var windows = new List<IntPtr>();
+        EnumThreadWindows(GetCurrentThreadId(), (window, _) => { if (IsWindowVisible(window)) windows.Add(window); return true; }, IntPtr.Zero);
+        return windows;
+    }
+
+    /// <summary>La finestra c'è e si disegna, ma Windows non la mostra.</summary>
+    public static void Cloak(IntPtr window, bool on)
+    {
+        const int DWMWA_CLOAK = 13;
+        int value = on ? 1 : 0;
+        DwmSetWindowAttribute(window, DWMWA_CLOAK, ref value, sizeof(int));
+    }
+
     public static IntPtr HandleOf(Window window) => new WindowInteropHelper(window).EnsureHandle();
 
     public static PixelRect RectOf(Window window)
@@ -57,6 +90,9 @@ public static class WindowTools
         return rect;
     }
 
+    /// <summary>Una finestra decorativa sta per comparire: all'avvio serve a tenerla nascosta da subito.</summary>
+    public static Action<IntPtr>? Appearing;
+
     /// <summary>Niente attivazione né Alt+Tab; con clickThrough i clic passano alla finestra sotto.</summary>
     public static void MakeDecorative(Window window, bool clickThrough)
     {
@@ -64,6 +100,7 @@ public static class WindowTools
         int style = GetWindowLong(handle, GWL_EXSTYLE) | WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE;
         if (clickThrough) style |= WS_EX_TRANSPARENT;
         SetWindowLong(handle, GWL_EXSTYLE, style);
+        Appearing?.Invoke(handle);
     }
 
     /// <summary>La finestra può ricevere il focus, ma non compare in Alt+Tab.</summary>

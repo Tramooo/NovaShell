@@ -9,6 +9,33 @@ public static class Autostart
     private const string ApprovedKey = @"Software\Microsoft\Windows\CurrentVersion\Explorer\StartupApproved\Run";
     private const string WinlogonKey = @"Software\Microsoft\Windows NT\CurrentVersion\Winlogon";
     private const string Name = "NovaShell";
+    public const string FirstArgument = "--first";
+
+    /// <summary>Windows avvia NovaShell al posto di explorer, ed explorer lo carica lei.</summary>
+    public static bool IsFirst
+    {
+        get
+        {
+            using var winlogon = Registry.CurrentUser.OpenSubKey(WinlogonKey);
+            return winlogon?.GetValue("Shell") is string shell && shell.Contains(Name, StringComparison.OrdinalIgnoreCase)
+                   && shell.EndsWith(FirstArgument, StringComparison.OrdinalIgnoreCase);
+        }
+    }
+
+    public static void SetFirst()
+    {
+        try
+        {
+            using var winlogon = Registry.CurrentUser.CreateSubKey(WinlogonKey);
+            winlogon.SetValue("Shell", $"\"{Environment.ProcessPath}\" {FirstArgument}");
+            using var run = Registry.CurrentUser.CreateSubKey(RunKey);
+            run.DeleteValue(Name, throwOnMissingValue: false); // altrimenti explorer ne aprirebbe un'altra
+        }
+        catch (Exception ex)
+        {
+            App.Log("Avvio prima di explorer non attivato", ex);
+        }
+    }
 
     public static bool IsOn
     {
@@ -26,6 +53,7 @@ public static class Autostart
     {
         try
         {
+            if (IsFirst) RemoveShell();
             using var run = Registry.CurrentUser.CreateSubKey(RunKey);
             if (on) run.SetValue(Name, $"\"{Environment.ProcessPath}\"");
             else run.DeleteValue(Name, throwOnMissingValue: false);
@@ -43,6 +71,11 @@ public static class Autostart
     public static void RemoveAll()
     {
         Set(false);
+        RemoveShell();
+    }
+
+    private static void RemoveShell()
+    {
         try
         {
             using var winlogon = Registry.CurrentUser.OpenSubKey(WinlogonKey, writable: true);
