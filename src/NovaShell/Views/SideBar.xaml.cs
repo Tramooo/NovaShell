@@ -25,6 +25,9 @@ public partial class SideBar : AppBarWindow
     private static extern int GetDoubleClickTime();
 
     private readonly DispatcherTimer _clockTimer;
+    private readonly ICollectionView _windows;
+    private WindowManager? _manager;
+    private bool _overview;
 
     /// <summary>I pannelli dello schermo di questa barra.</summary>
     public Drawers? Drawers { get; set; }
@@ -40,13 +43,14 @@ public partial class SideBar : AppBarWindow
         // Solo le finestre di questo schermo: seguono anche gli spostamenti da uno all'altro
         var windows = shellManager.Tasks.CreateGroupedWindowsCollection();
         var shown = windows.Filter;
-        windows.Filter = w => shown?.Invoke(w) != false && ((ApplicationWindow)w).HMonitor == screen.HMonitor;
+        windows.Filter = w => shown?.Invoke(w) != false && ((ApplicationWindow)w).HMonitor == screen.HMonitor
+                              && _manager?.BelongsInBar(((ApplicationWindow)w).Handle) != false;
         if (windows is ICollectionViewLiveShaping { CanChangeLiveFiltering: true } live)
         {
             live.LiveFilteringProperties.Add(nameof(ApplicationWindow.HMonitor));
             live.IsLiveFiltering = true;
         }
-        TaskList.ItemsSource = windows;
+        TaskList.ItemsSource = _windows = windows;
 
         Status.Attach(status);
         Status.Clicked += (kind, anchor) => Drawers?.TogglePopout(kind, anchor);
@@ -77,12 +81,16 @@ public partial class SideBar : AppBarWindow
 
     public void AttachWorkspaces(WindowManager manager, ScreenSpace space)
     {
+        _manager = manager;
         Workspaces.Attach(manager, space);
         Workspaces.Visibility = Visibility.Visible;
 
         void Update()
         {
-            bool open = manager.IsAsideOpen(space);
+            bool open = manager.IsAsideOpen(space), overview = manager.IsOverviewOpen(space);
+            // Le finestre del workspace in cui si va erano già comparse, ma fuori dall'elenco
+            if (overview || _overview) _windows.Refresh();
+            _overview = overview;
             AsideButton.Visibility = manager.HasAside ? Visibility.Visible : Visibility.Collapsed;
             AsideButton.SetResourceReference(BackgroundProperty, open ? "AccentBrush" : "ContainerBrush");
             AsideIcon.SetResourceReference(System.Windows.Controls.TextBlock.ForegroundProperty, open ? "OnAccentBrush" : "AccentBrush");

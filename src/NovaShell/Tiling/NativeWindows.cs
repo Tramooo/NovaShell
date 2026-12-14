@@ -69,12 +69,15 @@ internal static class NativeWindows
     public static IntPtr Listen(uint min, uint max, WinEventProc proc) =>
         SetWinEventHook(min, max, IntPtr.Zero, proc, 0, 0, 2); // 2 = ignora le finestre di NovaShell
 
-    public static List<IntPtr> AllVisible()
+    public static List<IntPtr> AllVisible() => All().Where(IsWindowVisible).ToList();
+
+    /// <summary>Anche quelle nascoste, dalla più vicina alla più lontana.</summary>
+    public static List<IntPtr> All()
     {
         var result = new List<IntPtr>();
         EnumWindows((h, _) =>
         {
-            if (IsWindowVisible(h)) result.Add(h);
+            result.Add(h);
             return true;
         }, IntPtr.Zero);
         return result;

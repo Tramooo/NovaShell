@@ -21,7 +21,7 @@ public sealed partial class WindowManager
 
     internal bool IsAsideOpen(ScreenSpace screen) => _aside == screen;
 
-    private static bool IsHere(ScreenSpace screen, int workspace) => workspace == screen.Current || workspace == screen.Front;
+    private bool IsHere(ScreenSpace screen, int workspace) => workspace == screen.Current || workspace == screen.Front || screen == _overview;
 
     /// <summary>Lo spazio a disposizione di un workspace: quello a scomparsa sta al centro, più largo se le finestre sono tante.</summary>
     /// <param name="entering">Finestra che sta per entrare: se non si contasse anche lei, le due potrebbero non starci affiancate e finirebbero in pila.</param>
@@ -46,6 +46,7 @@ public sealed partial class WindowManager
     public void ToggleAside(ScreenSpace screen)
     {
         if (_dragging) return;
+        LeaveOverview(now: true);
         if (_aside != null) CloseAside(focus: true);
         else OpenAside(screen);
     }
@@ -84,6 +85,7 @@ public sealed partial class WindowManager
     {
         var windows = _windows.Values.Where(w => w.Workspace == Aside).ToList();
         if (windows.Count == 0 || !screen.IsReady) return;
+        LeaveOverview(now: true);
         CloseAside(now: true);
         EndSlide(now: true);
         _animator.Finish();

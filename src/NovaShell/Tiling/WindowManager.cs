@@ -132,6 +132,7 @@ public sealed partial class WindowManager : IDisposable
     /// </summary>
     public IReadOnlyList<ScreenSpace> SetScreens(IEnumerable<(string name, IntPtr monitor)> screens)
     {
+        LeaveOverview(now: true);
         EndSlide(now: true);
         CloseAside(now: true);
         var before = _screens;
@@ -286,6 +287,9 @@ public sealed partial class WindowManager : IDisposable
         window.Screen.LastFocused[window.Workspace] = window;
         Activate(window.Screen);
         UpdateBorder();
+        // Si è aperta o attivata una finestra vera: la panoramica non serve più
+        if (_overview != null && !_leaving && h == WindowTools.GetForegroundWindow())
+            LeaveOverview(window.Screen == _overview ? window.Workspace : null, now: window.Screen == _overview);
         if (_aside != window.Screen) return;
         if (window.Workspace == Aside) StackAside();
         else if (h == WindowTools.GetForegroundWindow()) CloseAside(); // si è passati a una finestra che c'è sotto
@@ -553,7 +557,9 @@ public sealed partial class WindowManager : IDisposable
             .OrderBy(a => a.Item2, StringComparer.CurrentCultureIgnoreCase).ToList();
 
     /// <summary>Tutte le finestre, anche di altri workspace o a icona, per cercarle dal launcher.</summary>
-    public IReadOnlyList<OpenWindow> OpenWindows() => _windows.Values.Select(w =>
+    public IReadOnlyList<OpenWindow> OpenWindows() => _windows.Values.Select(Describe).Where(w => w.App.Length > 0).ToList();
+
+    internal OpenWindow Describe(ManagedWindow w)
     {
         string app = AppOf(w.Handle);
         // Il nome di un programma si legge dal suo file: basta una volta. Quello delle app dello Store è il titolo, che cambia
@@ -563,7 +569,7 @@ public sealed partial class WindowManager : IDisposable
             if (!app.Contains('!')) _names[app] = name;
         }
         return new OpenWindow(w.Handle, app, app == "explorer" ? "Microsoft.Windows.Explorer" : IdOf(w.Handle), name, TitleOf(w.Handle), w.Workspace == Aside ? 0 : w.Workspace + 1);
-    }).Where(w => w.App.Length > 0).ToList();
+    }
 
     private readonly Dictionary<string, string> _names = new(StringComparer.OrdinalIgnoreCase);
 
@@ -661,7 +667,7 @@ public sealed partial class WindowManager : IDisposable
         if (!again) window.Insisted = false;
         window.PlacedAt = Environment.TickCount64;
         window.Target = bounds;
-        _animator.MoveTo(window.Handle, window.Screen.Inner, bounds, rect, slide: !again && _slide?.Screen != window.Screen, enter);
+        _animator.MoveTo(window.Handle, window.Screen.Inner, bounds, rect, slide: !again && _slide?.Screen != window.Screen && _overview != window.Screen, enter);
     }
 
     private void UpdateBorder()
@@ -779,6 +785,12 @@ public sealed partial class WindowManager : IDisposable
     internal void SwitchTo(ScreenSpace screen, int workspace, ManagedWindow? carried = null)
     {
         if (workspace is < 0 or >= WorkspaceCount) return;
+        if (_overview == screen && !_leaving)
+        {
+            LeaveOverview(workspace);
+            return;
+        }
+        LeaveOverview(now: true);
         if (_aside == screen) CloseAside(now: workspace != screen.Current, focus: workspace == screen.Current);
         if (workspace == screen.Current) return;
         int previous = screen.Current, side = Math.Sign(workspace - previous);
@@ -923,6 +935,7 @@ public sealed partial class WindowManager : IDisposable
     public void BeginSwipe()
     {
         if (_dragging || ScreenAt(MonitorOfCursor()) is not { IsReady: true } screen) return;
+        LeaveOverview(now: true);
         if (_aside == screen) CloseAside(now: true);
         BeginSlide(screen); // se non si può, il cambio avviene quando si lascia il tasto
         _swiped = screen;
@@ -1031,10 +1044,16 @@ public sealed partial class WindowManager : IDisposable
         }
     }
 
+    /// <summary>NovaShell si sta chiudendo.</summary>
+    internal bool IsClosing { get; private set; }
+
     public void Dispose()
     {
+        IsClosing = true;
         _scanTimer.Stop();
         _watchTimer.Stop();
+        LeaveOverview(now: true);
+        _overviewWindow?.Close();
         EndSlide(now: true);
         CloseAside(now: true);
         _dim?.Close();

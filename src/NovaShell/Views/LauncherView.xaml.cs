@@ -222,7 +222,7 @@ public partial class LauncherView : UserControl, IDrawerContent
         (window.Id.Length > 0 ? _apps.FirstOrDefault(a => a.ParsingName.Equals(window.Id, StringComparison.OrdinalIgnoreCase)) : null)
         ?? _apps.FirstOrDefault(a => a.Name.Equals(window.Name, StringComparison.CurrentCultureIgnoreCase));
 
-    private static ImageSource? IconOf(OpenWindow window)
+    internal static ImageSource? IconOf(OpenWindow window)
     {
         if (AppFor(window)?.Icon is { } known) return known;
         if (!_otherIcons.TryGetValue(window.App, out var icon))

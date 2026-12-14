@@ -420,6 +420,7 @@ public partial class App : Application
                 "close" => windows.CloseActive,
                 "maximize" => windows.ToggleMaximize,
                 "float" => windows.ToggleFloating,
+                "overview" => windows.ToggleOverview,
                 "aside" => windows.ToggleAside,
                 "setaside" => windows.SetAside,
                 "tiling" => windows.ToggleTiling,

@@ -69,6 +69,7 @@ Uscendo (`Ctrl+Alt+Shift+Q`) rimette tutto com'era. Non si collega a internet: v
 - **Regole per le app** (Impostazioni → Finestre): per ogni programma scegli se resta libero, in quale workspace e su quale schermo si apre.
 - **9 workspace** per ogni schermo, con indicatore nella barra (clic o rotellina per cambiare). Scorrono in verticale, e con il mouse si trascinano.
 - **Workspace a scomparsa**: metti da parte delle finestre e richiamale al centro dello schermo, sopra quello che stai facendo.
+- **Panoramica dei workspace**: tutti i workspace dello schermo in colonna, con le finestre in diretta, e accanto in grande quello scelto. Un clic per andarci; trascinando una finestra la si sposta, anche dentro e fuori da quello a scomparsa.
   Spariscono da sole se cambi workspace o clicchi fuori. Con una regola un programma si apre sempre lì.
 - **Più schermi**: ognuno ha barra, cornice, pannelli e workspace suoi. Se ne scolleghi uno, le sue finestre passano
   al principale e tornano quando lo ricolleghi.
@@ -107,6 +108,7 @@ Tiling, workspace e tasto `Win` sono attivi solo nelle modalità 2 e 3 (vedi sot
 | `Win+Shift+1…9` | Porta la finestra in un altro workspace |
 | `Win+Z` | Mostra o nasconde il workspace a scomparsa |
 | `Win+Shift+Z` | Mette da parte la finestra, o la riporta nel workspace in uso |
+| `Win+Tab` | Mostra tutti i workspace: frecce per scegliere, `Invio` per andarci, `Esc` per chiudere |
 | `Win+rotellina` | Workspace precedente o successivo, sullo schermo del mouse |
 | `Win+Shift+rotellina` | Lo stesso, portando la finestra |
 | `Win`+tasto centrale, trascinando | Il workspace segue il mouse: oltre un quarto dello schermo, o con un colpo veloce, si cambia |
@@ -220,6 +222,7 @@ Le modalità 2 e 3 valgono solo per il tuo utente, dopo esserti disconnesso e ri
 | `Tiling/WindowAnimator.cs` | Movimento animato delle finestre |
 | `Tiling/WindowSnapshot.cs` | Immagine ferma di una finestra che si stringe |
 | `Tiling/WindowStage.cs` | Copia in diretta delle finestre mentre si muovono |
+| `Tiling/WindowManager.Overview.cs`, `Views/OverviewWindow.cs` | Panoramica dei workspace |
 | `Services/SystemStatus.cs` | Rete, Bluetooth, volume e batteria per la barra |
 | `Tiling/TileTree.cs` | Come si divide lo spazio |
 | `Views/StatusStrip.cs`, `PopoutView.cs` | Icone di rete, Bluetooth, volume e batteria e i loro riquadri |

@@ -15,10 +15,10 @@ internal sealed class WindowStage : IDisposable
     private const int WS_EX_TOPMOST = 8, WS_EX_TRANSPARENT = 0x20, WS_EX_TOOLWINDOW = 0x80, WS_EX_LAYERED = 0x80000,
                       WS_EX_NOREDIRECTIONBITMAP = 0x200000, WS_EX_NOACTIVATE = 0x8000000;
     private const uint SWP_NOACTIVATE = 0x10, SWP_SHOWWINDOW = 0x40;
-    private const int TNP_RECTDESTINATION = 1, TNP_RECTSOURCE = 2, TNP_OPACITY = 4, TNP_VISIBLE = 8;
+    internal const int TNP_RECTDESTINATION = 1, TNP_RECTSOURCE = 2, TNP_OPACITY = 4, TNP_VISIBLE = 8;
 
     [StructLayout(LayoutKind.Sequential)]
-    private struct ThumbnailProperties
+    internal struct ThumbnailProperties
     {
         public int Flags;
         public PixelRect Destination, Source;
@@ -41,9 +41,9 @@ internal sealed class WindowStage : IDisposable
     [DllImport("user32.dll", CharSet = CharSet.Unicode)] private static extern IntPtr FindWindow(string? className, string? title);
     [DllImport("user32.dll")] private static extern bool PeekMessage(out Message message, IntPtr h, uint min, uint max, uint remove);
     [DllImport("user32.dll")] private static extern IntPtr DispatchMessage(ref Message message);
-    [DllImport("dwmapi.dll")] private static extern int DwmRegisterThumbnail(IntPtr destination, IntPtr source, out IntPtr thumbnail);
-    [DllImport("dwmapi.dll")] private static extern int DwmUnregisterThumbnail(IntPtr thumbnail);
-    [DllImport("dwmapi.dll")] private static extern int DwmUpdateThumbnailProperties(IntPtr thumbnail, ref ThumbnailProperties properties);
+    [DllImport("dwmapi.dll")] internal static extern int DwmRegisterThumbnail(IntPtr destination, IntPtr source, out IntPtr thumbnail);
+    [DllImport("dwmapi.dll")] internal static extern int DwmUnregisterThumbnail(IntPtr thumbnail);
+    [DllImport("dwmapi.dll")] internal static extern int DwmUpdateThumbnailProperties(IntPtr thumbnail, ref ThumbnailProperties properties);
     [DllImport("dwmapi.dll")] private static extern int DwmQueryThumbnailSourceSize(IntPtr thumbnail, out PixelSize size);
 
     private sealed class Layer
