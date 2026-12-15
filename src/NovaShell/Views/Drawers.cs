@@ -104,6 +104,14 @@ public sealed class Drawers
         _banner.OpenPassive();
     }
 
+    /// <summary>Il testo appena letto dallo schermo, o perché non c'è.</summary>
+    public void ShowText(ScreenTextResult text, bool copied)
+    {
+        _quick.CloseDrawer();
+        _bannerView.ShowText(text, copied);
+        _banner.OpenPassive();
+    }
+
     public bool ReceivesFromPhone => _phone.IsOpen;
 
     /// <summary>Il codice per ricevere foto e file dal telefono. Resta aperto finché non lo si chiude.</summary>

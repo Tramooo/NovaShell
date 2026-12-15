@@ -75,7 +75,8 @@ Uscendo (`Ctrl+Alt+Shift+Q`) rimette tutto com'era. Non si collega a internet: v
 - **Panoramica dei workspace**: tutti i workspace dello schermo in colonna, con le finestre in diretta, e accanto in grande quello scelto. Un clic per andarci; trascinando una finestra la si sposta, anche dentro e fuori da quello a scomparsa.
 - **Metriche in gioco**: quando un gioco è a schermo intero, una linguetta sul bordo in alto mostra FPS, uso e temperatura della scheda video, processore e memoria. I clic passano al gioco. `Win+Shift+F` passa da complete a solo FPS a nascoste; posizione e dati si scelgono in Impostazioni → Pannelli.
   Nel gioco non entra niente. Sullo schermo intero esclusivo non si vede: serve la finestra senza bordi. Per gli FPS Windows vuole che l'account sia nel gruppo `Performance Log Users`.
-- **Cattura dello schermo**: lo schermo si ferma; trascini una zona, clicchi una finestra o premi `Invio` per tutto lo schermo. L'immagine va subito negli appunti e un avviso permette di salvarla o aprirla. Sopra un gioco a schermo intero si apre invece lo strumento di Windows.
+- **Cattura dello schermo**: lo schermo si ferma; trascini una zona, clicchi una finestra o premi `Invio` per tutto lo schermo. L'immagine va subito negli appunti e un avviso permette di salvarla o aprirla.
+  Con `T` prima di scegliere, o con *Testo* nell'avviso, si copia invece il **testo** che c'è dentro, letto sul PC da Windows. Codice e indirizzi web vanno ricontrollati. Sopra un gioco a schermo intero si apre invece lo strumento di Windows.
 - **Appunti nel launcher**: `Win+V` mostra gli ultimi testi e immagini copiati. Scrivi per cercare, `Invio` incolla, `Canc` toglie. Restano solo in memoria, e ciò che i gestori di password segnano come riservato non viene letto.
 - **Foto e file dal telefono**: scrivi `>telefono` nel launcher e inquadra il codice con la fotocamera. Non serve un'app, né su iPhone né su Android. I file vanno in `Download`.
   Funziona solo nella rete di casa, finché il riquadro è aperto e per il primo telefono che inquadra il codice. Fino al PC i file viaggiano non cifrati.
@@ -124,7 +125,7 @@ Tiling, workspace e tasto `Win` sono attivi solo nelle modalità 2 e 3 (vedi sot
 | `Win+Shift+Z` | Mette da parte la finestra, o la riporta nel workspace in uso |
 | `Win+Tab` | Mostra tutti i workspace: frecce per scegliere, `Invio` per andarci, `Esc` per chiudere |
 | `Win+Shift+F` | In gioco: metriche complete, solo FPS o nascoste |
-| `Win+Shift+S` | Cattura lo schermo |
+| `Win+Shift+S` | Cattura lo schermo (`T`: copia il testo) |
 | `Win+V` | Incolla qualcosa copiato prima |
 | `Win+rotellina` | Workspace precedente o successivo, sullo schermo del mouse |
 | `Win+Shift+rotellina` | Lo stesso, portando la finestra |
@@ -243,7 +244,7 @@ Le modalità 2 e 3 valgono solo per il tuo utente, dopo esserti disconnesso e ri
 | `Tiling/WindowStage.cs` | Copia in diretta delle finestre mentre si muovono |
 | `Tiling/WindowManager.Overview.cs`, `Views/OverviewWindow.cs` | Panoramica dei workspace |
 | `Services/GameStats.cs`, `FrameCounter.cs`, `GpuStats.cs`, `Views/GameStrip.cs` | Metriche in gioco |
-| `Services/ScreenShot.cs`, `Views/CaptureWindow.cs` | Cattura dello schermo |
+| `Services/ScreenShot.cs`, `Services/ScreenText.cs`, `Views/CaptureWindow.cs` | Cattura dello schermo e del testo |
 | `Services/ClipboardHistory.cs` | Ciò che è stato copiato, per il launcher |
 | `Services/PhoneReceiver.cs`, `PhonePage.cs`, `QrCode.cs`, `Views/PhoneView.cs` | Foto e file dal telefono |
 | `Services/SystemStatus.cs` | Rete, Bluetooth, volume e batteria per la barra |

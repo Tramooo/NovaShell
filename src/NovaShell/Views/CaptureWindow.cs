@@ -12,7 +12,7 @@ namespace NovaShell.Views;
 
 /// <summary>
 /// La scelta di cosa catturare: lo schermo si ferma e si scurisce, e si trascina una zona o si clicca una finestra.
-/// Ce n'è una per schermo, tutte aperte insieme. Le misure sono in pixel, con l'origine nell'angolo dello schermo.
+/// Con T si prende il testo invece dell'immagine. Ce n'è una per schermo, tutte aperte insieme. Le misure sono in pixel, con l'origine nell'angolo dello schermo.
 /// </summary>
 internal sealed class CaptureWindow : Window
 {
@@ -24,7 +24,8 @@ internal sealed class CaptureWindow : Window
     }
 
     private static List<CaptureWindow> _open = new();
-    private static Action<BitmapSource, IntPtr>? _taken;
+    private static Action<BitmapSource, IntPtr, bool>? _taken;
+    private static bool _text; // si vuole il testo, non l'immagine
     private static IntPtr _before;
 
     private readonly AppBarScreen _screen;
@@ -35,15 +36,15 @@ internal sealed class CaptureWindow : Window
     private Point? _pressed;
     private bool _dragging;
 
-    /// <param name="taken">L'immagine scelta e lo schermo da cui viene. Non viene chiamata se si annulla.</param>
-    public static void Start(IEnumerable<AppBarScreen> screens, Action<BitmapSource, IntPtr> taken)
+    /// <param name="taken">L'immagine scelta, lo schermo da cui viene e se se ne vuole il testo. Non viene chiamata se si annulla.</param>
+    public static void Start(IEnumerable<AppBarScreen> screens, Action<BitmapSource, IntPtr, bool> taken)
     {
         if (_open.Count > 0)
         {
             Finish();
             return;
         }
-        _taken = taken;
+        (_taken, _text) = (taken, false);
         _before = WindowTools.GetForegroundWindow();
         // Prima si fotografano tutti, poi si coprono
         foreach (var screen in screens)
@@ -138,9 +139,9 @@ internal sealed class CaptureWindow : Window
         area.Intersect(Whole);
         if (area.IsEmpty || area.Width < 1 || area.Height < 1) return;
         var image = ScreenShot.Crop(_image, new Int32Rect((int)area.X, (int)area.Y, (int)area.Width, (int)area.Height));
-        var taken = _taken;
+        var (taken, text) = (_taken, _text);
         Finish();
-        taken?.Invoke(image, _screen.HMonitor);
+        taken?.Invoke(image, _screen.HMonitor, text);
     }
 
     // ---------- Disegno ----------
@@ -167,8 +168,8 @@ internal sealed class CaptureWindow : Window
         outline.Intersect(Rect.Inflate(Whole, -line / 2, -line / 2)); // a tutto schermo il contorno resta visibile
         dc.DrawRectangle(null, new Pen(accent, line), outline);
 
-        // Le misure, sopra la zona o dentro se non c'è posto
-        var size = Text($"{_chosen.Width:0} × {_chosen.Height:0}", 12 * unit, (Brush)FindResource("OnAccentBrush"), bold: true);
+        // Le misure, sopra la zona o dentro se non c'è posto. Di un testo non contano
+        var size = Text(_text ? Lang.T("Testo", "Text") : $"{_chosen.Width:0} × {_chosen.Height:0}", 12 * unit, (Brush)FindResource("OnAccentBrush"), bold: true);
         double width = size.Width + 14 * unit, height = size.Height + 6 * unit;
         double x = Math.Clamp(_chosen.Left, 0, Math.Max(0, Whole.Width - width)), y = _chosen.Top - height - 6 * unit;
         if (y < 0) (x, y) = (Math.Min(x + 8 * unit, Math.Max(0, Whole.Width - width)), _chosen.Top + 8 * unit);
@@ -177,8 +178,11 @@ internal sealed class CaptureWindow : Window
 
         if (!_dragging)
         {
-            var hint = Text(Lang.T("Trascina una zona o clicca una finestra  ·  Invio: tutto lo schermo  ·  Esc: annulla",
-                "Drag an area or click a window  ·  Enter: whole screen  ·  Esc: cancel"), 13 * unit, (Brush)FindResource("TextBrush"));
+            var hint = Text(_text
+                ? Lang.T("Copia il testo: trascina una zona o clicca una finestra  ·  Invio: tutto lo schermo  ·  T: torna all'immagine  ·  Esc: annulla",
+                    "Copy the text: drag an area or click a window  ·  Enter: whole screen  ·  T: back to the image  ·  Esc: cancel")
+                : Lang.T("Trascina una zona o clicca una finestra  ·  Invio: tutto lo schermo  ·  T: copia il testo  ·  Esc: annulla",
+                    "Drag an area or click a window  ·  Enter: whole screen  ·  T: copy the text  ·  Esc: cancel"), 13 * unit, (Brush)FindResource("TextBrush"));
             var box = new Rect((Whole.Width - hint.Width) / 2 - 18 * unit, Whole.Height - 70 * unit, hint.Width + 36 * unit, hint.Height + 18 * unit);
             dc.DrawRoundedRectangle((Brush)FindResource("SurfaceBrush"), null, box, 16 * unit, 16 * unit);
             dc.DrawText(hint, new Point(box.Left + 18 * unit, box.Top + 9 * unit));
@@ -254,6 +258,11 @@ internal sealed class CaptureWindow : Window
     protected override void OnPreviewKeyDown(KeyEventArgs e)
     {
         if (e.Key == Key.Escape) Cancel();
+        else if (e.Key == Key.T && !e.IsRepeat)
+        {
+            _text = !_text;
+            foreach (var window in _open) window._surface.InvalidateVisual();
+        }
         else if (e.Key == Key.Enter && !e.IsRepeat)
         {
             // Lo schermo dove si trova il mouse, che può essere un altro

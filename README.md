@@ -55,7 +55,8 @@ Exiting (`Ctrl+Alt+Shift+Q`) puts everything back. It never goes online: see [PR
 - **Quiet while you play**: banners wait until the full-screen game ends, even if you use the other screen. Then a single one sums them up.
 - **Metrics in game**: when a game is full screen, a small tab at the top edge shows FPS, graphics card use and temperature, processor and memory. Clicks go through to the game. `Win+Shift+F` switches between all, FPS only and hidden; position and contents are in Settings → Panels.
   Nothing is injected into the game. It does not show over exclusive full screen: use borderless. For FPS, Windows requires your account to be in the `Performance Log Users` group.
-- **Screen capture**: the screen freezes; drag an area, click a window or press `Enter` for the whole screen. The image goes straight to the clipboard, and a banner lets you save or open it. Over a full-screen game, Windows' own tool opens instead.
+- **Screen capture**: the screen freezes; drag an area, click a window or press `Enter` for the whole screen. The image goes straight to the clipboard, and a banner lets you save or open it.
+  Press `T` before choosing, or *Text* in the banner, to copy the **text** inside it instead, read on your PC by Windows. Double-check code and web addresses. Over a full-screen game, Windows' own tool opens instead.
 - **Clipboard in the launcher**: `Win+V` lists the latest texts and images you copied. Type to search, `Enter` pastes, `Del` removes. Kept in memory only; what password managers mark as private is never read.
 - **Photos and files from your phone**: type `>phone` in the launcher and scan the code with the camera. No app needed, on iPhone or Android. Files go to `Downloads`.
   It works on your home network only, while the panel is open, and only for the first phone that scans the code. Files are not encrypted on their way to the PC.
@@ -92,7 +93,7 @@ Exiting (`Ctrl+Alt+Shift+Q`) puts everything back. It never goes online: see [PR
 | `Win+Shift+Z` | Set the window aside, or bring it back to the current workspace |
 | `Win+Tab` | Show all workspaces: arrows to choose, `Enter` to go there, `Esc` to close |
 | `Win+Shift+F` | In game: all metrics, FPS only or hidden |
-| `Win+Shift+S` | Capture the screen |
+| `Win+Shift+S` | Capture the screen (`T`: copy the text) |
 | `Win+V` | Paste something copied earlier |
 | `Win+wheel` | Previous or next workspace, on the mouse's screen |
 | `Win+Shift+wheel` | The same, bringing the window along |

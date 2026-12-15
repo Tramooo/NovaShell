@@ -490,7 +490,7 @@ public partial class App : Application
         return keys;
     }
 
-    /// <summary>Si sceglie una zona o una finestra: l'immagine finisce negli appunti.</summary>
+    /// <summary>Si sceglie una zona o una finestra: l'immagine, o il suo testo, finisce negli appunti.</summary>
     public void CaptureScreen()
     {
         IntPtr foreground = WindowTools.GetForegroundWindow();
@@ -511,11 +511,13 @@ public partial class App : Application
         bool hidden = false;
         foreach (var (_, drawers, _) in _surfaces) hidden |= drawers.HideCapture();
         if (hidden) WindowTools.WaitForScreen();
-        CaptureWindow.Start(AllScreens(), async (image, monitor) =>
+        CaptureWindow.Start(AllScreens(), async (image, monitor, wantsText) =>
         {
-            bool copied = await ScreenShot.Copy(image);
+            var text = wantsText ? await ScreenText.Read(image) : null;
+            bool copied = text == null ? await ScreenShot.Copy(image) : text.State == ScreenTextState.Found && Files.FileClipboard.SetText(text.Text);
             var drawers = _surfaces.FirstOrDefault(s => s.frame.Screen.HMonitor == monitor).drawers ?? ActiveDrawers;
-            drawers?.ShowCapture(image, copied);
+            if (text == null) drawers?.ShowCapture(image, copied);
+            else drawers?.ShowText(text, copied);
         });
     }
 

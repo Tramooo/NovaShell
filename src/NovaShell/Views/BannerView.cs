@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
@@ -18,7 +19,7 @@ public sealed class BannerView : UserControl, IDrawerContent
 
     public event Action? CloseRequested;
 
-    /// <summary>Mostra una cattura dello schermo, non una notifica.</summary>
+    /// <summary>Mostra una cattura dello schermo o il suo testo, non una notifica.</summary>
     public bool IsCapture { get; private set; }
 
     public BannerView(NotificationService notifications)
@@ -84,7 +85,27 @@ public sealed class BannerView : UserControl, IDrawerContent
             CloseRequested?.Invoke();
             _ = ScreenShot.Open(image, file);
         });
-        var buttons = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 8, 0, 0), Children = { save, open } };
+        Button? read = null;
+        read = Choice(Lang.T("Testo", "Text"), async () =>
+        {
+            read!.IsEnabled = false;
+            var shown = Content;
+            var text = await ScreenText.Read(image);
+            bool done = text.State == ScreenTextState.Found && Files.FileClipboard.SetText(text.Text);
+            if (Content != shown) return; // intanto è arrivato un altro avviso
+            if (text.State == ScreenTextState.NoLanguage)
+            {
+                ShowText(text, done);
+                return;
+            }
+            title.Text = TextTitle(text, done);
+            if (done) size.Text = Flat(text.Text);
+            // Riuscita o senza testo, riprovare non serve
+            if (done || text.State == ScreenTextState.Empty) read.Visibility = Visibility.Collapsed;
+            else read.IsEnabled = true;
+            Restart();
+        });
+        var buttons = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 8, 0, 0), Children = { save, open, read } };
         var text = new StackPanel { VerticalAlignment = VerticalAlignment.Center, Children = { title, size, buttons } };
 
         var picture = new Border
@@ -99,6 +120,50 @@ public sealed class BannerView : UserControl, IDrawerContent
         Content = card;
         Restart();
     }
+
+    /// <summary>Il testo letto dallo schermo, senza immagine.</summary>
+    public void ShowText(ScreenTextResult text, bool copied)
+    {
+        IsCapture = true;
+        var lines = new StackPanel { VerticalAlignment = VerticalAlignment.Center };
+        lines.Children.Add(Ui.Text(TextTitle(text, copied), 13, bold: true));
+        var detail = Ui.Text(text.State switch
+        {
+            ScreenTextState.Found => string.Join('\n', text.Text.Split('\n', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries).Take(3)),
+            ScreenTextState.Empty => Lang.T("Gli appunti sono rimasti com'erano.", "The clipboard was left as it was."),
+            ScreenTextState.NoLanguage => Lang.T("Manca una lingua con il riconoscimento del testo.", "No language with text recognition is installed."),
+            _ => Lang.T("Windows non ci è riuscito. Gli appunti sono rimasti com'erano.", "Windows could not do it. The clipboard was left as it was."),
+        }, 11, "SubtleTextBrush");
+        detail.Margin = new Thickness(0, 3, 0, 0);
+        detail.TextTrimming = TextTrimming.CharacterEllipsis;
+        if (text.State == ScreenTextState.Failed) detail.TextWrapping = TextWrapping.Wrap;
+        lines.Children.Add(detail);
+        if (text.State == ScreenTextState.NoLanguage)
+        {
+            var settings = Choice(Lang.T("Impostazioni della lingua", "Language settings"), () =>
+            {
+                CloseRequested?.Invoke();
+                Process.Start(new ProcessStartInfo("ms-settings:regionlanguage") { UseShellExecute = true });
+            });
+            settings.HorizontalAlignment = HorizontalAlignment.Left;
+            settings.Margin = new Thickness(0, 6, 0, 0);
+            lines.Children.Add(settings);
+        }
+        var card = Ui.Card(lines, new Thickness(14, 10, 14, 10));
+        card.Margin = new Thickness(10, 4, 6, 4);
+        Content = card;
+        Restart();
+    }
+
+    private static string TextTitle(ScreenTextResult text, bool copied) => text.State switch
+    {
+        ScreenTextState.Found => copied ? Lang.T("Testo copiato", "Text copied") : Lang.T("Appunti occupati, non copiato", "Clipboard busy, not copied"),
+        ScreenTextState.Empty => Lang.T("Nessun testo trovato", "No text found"),
+        ScreenTextState.NoLanguage => Lang.T("Windows non sa leggere il testo", "Windows cannot read text"),
+        _ => Lang.T("Testo non letto", "Text not read"),
+    };
+
+    private static string Flat(string text) => string.Join(' ', text.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries));
 
     private static Button Choice(string text, Action click)
     {

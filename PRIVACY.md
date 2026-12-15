@@ -17,6 +17,7 @@ This data stays on your PC:
 - **Images of your windows**: while windows move, NovaShell shows a copy of them. In memory only, for less than a second.
 - **Screen captures**: taken only when you ask. The image goes to the Windows clipboard, and is written to disk only if you choose Save,
   or Open, which uses a file in `%TEMP%\NovaShell` that the next Open deletes.
+  If you ask for the text, Windows reads it on this PC and only the text goes to the clipboard.
 - **What you copy**: NovaShell remembers the latest texts and images, to let you paste them again. In memory only: they are gone when it closes.
   What an app marks as private, as password managers do, is not read. Turn it off in Settings → Panels.
 - **Files from your phone**: only while the panel with the code is open, and only on a network Windows treats as private. The PC accepts files from the first phone
@@ -49,6 +50,7 @@ Questi dati restano sul tuo PC:
 - **Immagini delle finestre**: mentre le finestre si muovono NovaShell ne mostra una copia. Solo in memoria, per meno di un secondo.
 - **Catture dello schermo**: solo quando le chiedi tu. L'immagine va negli appunti di Windows, e su disco solo se scegli Salva,
   oppure Apri, che usa un file in `%TEMP%\NovaShell` cancellato dall'Apri successivo.
+  Se chiedi il testo, lo legge Windows su questo PC e negli appunti va solo il testo.
 - **Ciò che copi**: NovaShell ricorda gli ultimi testi e immagini, per incollarli di nuovo. Solo in memoria: quando si chiude spariscono.
   Ciò che un programma segna come riservato, come fanno i gestori di password, non viene letto. Si disattiva in Impostazioni → Pannelli.
 - **File dal telefono**: solo finché il riquadro con il codice è aperto, e solo in una rete che Windows considera privata. Il PC accetta file dal primo telefono
