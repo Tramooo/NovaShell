@@ -99,6 +99,7 @@ internal sealed class WindowAnimator : IDisposable
             {
                 _motions.Remove(h);
                 if (current != null || !NativeWindows.FullRect(h).Equals(final)) NativeWindows.SetRect(h, final);
+                else Arrival.Placed(h);
                 return;
             }
             _motions[h] = new Motion
@@ -254,6 +255,7 @@ internal sealed class WindowAnimator : IDisposable
     private static void Prepare(IntPtr h, Motion motion, bool atFinalSize)
     {
         motion.Prepared = true;
+        if (motion.Asked.Equals(motion.Final)) Arrival.Placed(h); // è nata già dove doveva andare
         if (atFinalSize)
         {
             Ask(h, motion, motion.Final);

@@ -167,8 +167,7 @@ internal sealed class FilesHost
             LeaveIfIdle();
         };
         window.Go(string.IsNullOrEmpty(folder) ? KnownFolder.Downloads : folder, select: string.IsNullOrEmpty(select) ? null : select);
-        window.Show();
-        window.Activate();
+        window.Appear(NovaShellIsOpen);
     }
 
     // ---------- Riposo e uscita ----------

@@ -194,7 +194,7 @@ internal static class NativeWindows
         int style = GetWindowLong(h, GWL_STYLE), ex = GetWindowLong(h, GWL_EXSTYLE);
         if ((style & WS_CAPTION) != WS_CAPTION || (ex & WS_EX_TOOLWINDOW) != 0) return false;
         if ((ex & WS_EX_NOACTIVATE) != 0 && (ex & WS_EX_APPWINDOW) == 0) return false;
-        if (GetWindow(h, 4) != IntPtr.Zero || ProcessOf(h) == Environment.ProcessId || IsCloaked(h)) return false;
+        if (GetWindow(h, 4) != IntPtr.Zero || ProcessOf(h) == Environment.ProcessId || (IsCloaked(h) && !Arrival.Is(h))) return false;
 
         return ClassOf(h) is not ("Progman" or "WorkerW" or "Shell_TrayWnd" or "Shell_SecondaryTrayWnd"
             or "Windows.UI.Core.CoreWindow" or "XamlExplorerHostIslandWindow" or "PseudoConsoleWindow");
@@ -257,7 +257,7 @@ internal static class NativeWindows
     /// <param name="measure">Falso mentre la finestra si muove: le due misure non sarebbero dello stesso istante.</param>
     public static PixelRect RectFor(IntPtr h, PixelRect target, ref PixelRect margins, bool measure)
     {
-        if (measure && IsWindowVisible(h) && !IsIconic(h) && !IsCloaked(h))
+        if (measure && IsWindowVisible(h) && !IsIconic(h) && (!IsCloaked(h) || Arrival.Is(h)))
         {
             var full = FullRect(h);
             var seen = VisibleRect(h);
@@ -291,6 +291,7 @@ internal static class NativeWindows
         if (!IsIconic(h) || IsWindowVisible(h))
         {
             SetWindowPos(h, IntPtr.Zero, r.Left, r.Top, r.Width, r.Height, SWP_NOZORDER | SWP_NOACTIVATE | SWP_ASYNC);
+            Arrival.Placed(h, r);
             return;
         }
         // Nascosta e a icona (qualche programma ci si mette da solo): le si cambia il posto in cui tornerà.

@@ -438,6 +438,7 @@ public sealed partial class WindowManager : IDisposable
         FocusAwaited(h);
         if (h == WindowTools.GetForegroundWindow()) OnForeground(h);
         if (!here) SendAway(window, opening);
+        else if (!IsTiling && workspace != Aside || screen.Trees[workspace].Find(window) == null) Arrival.Placed(h);
 
         // Molti programmi ripristinano la loro posizione appena dopo essersi aperti
         Later.Run(500, () =>
@@ -584,11 +585,17 @@ public sealed partial class WindowManager : IDisposable
         return new WindowTools.PixelRect { Left = x, Top = y, Right = x + width, Bottom = y + height };
     }
 
-    /// <summary>Il lato da cui la finestra accanto si ritira per farle posto; null se è sola.</summary>
+    /// <summary>Il lato da cui la finestra accanto si ritira per farle posto; null se è sola e si vede già.</summary>
     private static WindowTools.PixelRect? EntryOf(TileNode tile)
     {
-        if (tile.Parent is not { First.HasVisible: true } split || split.Second != tile) return null;
         var entry = tile.Bounds;
+        if (tile.Parent is not { First.HasVisible: true } split || split.Second != tile)
+        {
+            // Le nostre non si sono ancora viste: si aprono appena più piccole, già al loro posto
+            if (!Arrival.Is(tile.Window!.Handle)) return null;
+            int x = entry.Width / 30, y = entry.Height / 30;
+            return new WindowTools.PixelRect { Left = entry.Left + x, Top = entry.Top + y, Right = entry.Right - x, Bottom = entry.Bottom - y };
+        }
         if (split.SideBySide) entry.Left = entry.Right;
         else entry.Top = entry.Bottom;
         return entry;

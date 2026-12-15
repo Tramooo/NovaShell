@@ -22,6 +22,7 @@ internal sealed class PreviewPane : DockPanel
     private readonly StackPanel _details = new() { Margin = new Thickness(4, 14, 4, 0) };
     private CancellationTokenSource _cancel = new();
     private MediaElement? _player;
+    private TextBlock? _weight; // solo se fra le voci scelte ci sono cartelle
 
     public PreviewPane()
     {
@@ -55,13 +56,15 @@ internal sealed class PreviewPane : DockPanel
         Stop();
         var cancel = _cancel = new CancellationTokenSource();
         _details.Children.Clear();
+        _weight = null;
         if (items.Count != 1)
         {
             long size = items.Where(i => !i.IsFolder).Sum(i => i.Size);
             if (_stage.Child is not PreviewMosaic mosaic) SetStage(mosaic = new PreviewMosaic());
             mosaic.Show(items);
             Title(Lang.T($"{items.Count} elementi", $"{items.Count} items"));
-            if (size > 0) Detail(FileIcons.SizeText(size));
+            if (items.Any(i => i.IsFolder && !i.IsOnlineOnly)) _weight = Detail(Counting);
+            else if (size > 0) Detail(FileIcons.SizeText(size));
             return;
         }
 
@@ -70,6 +73,7 @@ internal sealed class PreviewPane : DockPanel
         SetStage(Glyph(FileIcons.Glyph(kind), 60));
         Title(item.Name);
         Detail(item.IsFolder ? FileIcons.TypeName(item) : $"{FileIcons.TypeName(item)} · {FileIcons.SizeText(item.Size)}");
+        if (item.IsFolder && !item.IsOnlineOnly) _weight = Detail(Counting);
         Detail(item.Modified.ToString("d MMMM yyyy, HH:mm", Lang.Culture));
         if (item.IsOnlineOnly)
         {
@@ -311,11 +315,25 @@ internal sealed class PreviewPane : DockPanel
         _details.Children.Add(block);
     }
 
-    private void Detail(string text)
+    private static string Counting => Lang.T("Conto il peso…", "Measuring…");
+
+    /// <summary>Quanto pesa ciò che è scelto, cartelle comprese.</summary>
+    public void ShowWeight(FolderSize size, bool counting)
+    {
+        if (_weight == null) return;
+        string files = size.Files == 1 ? "1 file" : Lang.T($"{size.Files:N0} file", $"{size.Files:N0} files");
+        string folders = size.Folders == 1 ? Lang.T("1 cartella", "1 folder") : Lang.T($"{size.Folders:N0} cartelle", $"{size.Folders:N0} folders");
+        _weight.Text = size.Files + size.Folders == 0 ? counting ? Counting : size.Skipped > 0 ? Lang.T("Peso non leggibile", "Size can't be read") : Lang.T("Vuota", "Empty")
+            : $"{FileIcons.SizeText(size.Bytes)}{(counting ? "…" : "")}\n{files}{(size.Folders > 0 ? ", " + folders : "")}";
+        if (size.Skipped > 0 && size.Files + size.Folders > 0) _weight.Text += "\n" + Lang.T($"{size.Skipped:N0} senza permesso, non contate", $"{size.Skipped:N0} without permission, not counted");
+    }
+
+    private TextBlock Detail(string text)
     {
         var block = Ui.Text(text, 11.5, "SubtleTextBrush");
         block.TextWrapping = TextWrapping.Wrap;
         block.Margin = new Thickness(0, 3, 0, 0);
         _details.Children.Add(block);
+        return block;
     }
 }

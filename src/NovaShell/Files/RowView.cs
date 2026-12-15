@@ -174,7 +174,7 @@ internal sealed class RowView : FrameworkElement
         dc.PushTransform(_columns.Shift);
         if (_columns.ShowsDate) DrawDetail(dc, DateText(_item.Modified), _columns.DateStart, Columns.Date);
         if (_columns.ShowsType) DrawDetail(dc, FileIcons.TypeName(_item), _columns.TypeStart, Columns.Type);
-        if (!_item.IsFolder) DrawDetail(dc, FileIcons.SizeText(_item.Size), _columns.SizeEnd - Columns.Size, Columns.Size, TextAlignment.Right);
+        if (!_item.IsFolder || _item.IsWeighed) DrawDetail(dc, FileIcons.SizeText(_item.Size), _columns.SizeEnd - Columns.Size, Columns.Size, TextAlignment.Right);
         dc.Pop();
     }
 

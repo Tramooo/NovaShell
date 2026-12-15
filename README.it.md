@@ -81,6 +81,8 @@ Uscendo (`Ctrl+Alt+Shift+Q`) rimette tutto com'era. Non si collega a internet: v
   Funziona solo nella rete di casa, finché il riquadro è aperto e per il primo telefono che inquadra il codice. Fino al PC i file viaggiano non cifrati.
 - **Esplora file** (`Win+E`, o `>file` nel launcher): cartelle in elenco o a miniature, anteprima di immagini, testi, PDF, audio e video (più elementi scelti si vedono in piccolo, uno accanto all'altro), filtro mentre scrivi
   e, con `Invio`, ricerca nelle sottocartelle. Ogni cartella ricorda la sua vista. Copie, spostamenti e Cestino li fa Windows, quindi `Ctrl+Z` annulla e il menu con le opzioni di Windows resta a un clic.
+  Scegliendo una cartella ne vedi il peso, e in ordine di peso le più pesanti salgono in cima. `F3` apre una seconda cartella nella stessa finestra: `Tab` cambia lato, `F5` copia e `F6` sposta nell'altra.
+  Se un file non si può eliminare, spostare o rinominare perché è in uso, dice quale programma lo tiene aperto e ti ci porta.
   In Impostazioni → Sistema puoi farlo aprire anche dagli altri programmi, finché NovaShell è aperta. Se non risponde si apre Esplora file di Windows, e dopo due guasti in un minuto le cartelle tornano a lui.
 - **Più schermi**: ognuno ha barra, cornice, pannelli e workspace suoi. Se ne scolleghi uno, le sue finestre passano
   al principale e tornano quando lo ricolleghi.
@@ -143,6 +145,7 @@ Le altre combinazioni (`Win+S`, `Win+R`, `Win+Ctrl+frecce`, …) restano quelle 
 Limiti:
 - le finestre dei programmi avviati come amministratore non si possono spostare, e mentre una è attiva le scorciatoie non rispondono;
 - le finestre non scendono sotto la misura minima della loro app: si sovrappongono solo quando sullo schermo non c'è più posto per tutte.
+- di una cartella in uso l'esplora file controlla i file che contiene, non chi tiene aperta la cartella stessa (per esempio un terminale);
 - i programmi che avviano direttamente `explorer.exe`, il Cestino e il Pannello di controllo aprono sempre Esplora file di Windows.
 
 Se NovaShell si chiude di colpo, riavviala oppure lancia `NovaShell.exe --restore`:

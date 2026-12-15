@@ -18,13 +18,19 @@ public sealed record FileItem(string Path, string Name, bool IsFolder, long Size
     /// <summary>Per i risultati della ricerca: la cartella che lo contiene, a partire da quella cercata.</summary>
     public string Place { get; init; } = "";
 
+    /// <summary>Per una cartella: se <see cref="Size"/> è il peso di ciò che contiene, e non ancora zero.</summary>
+    public bool IsWeighed { get; init; }
+
+    /// <summary>La stessa voce con il peso della cartella, se si conosce.</summary>
+    public FileItem Weighed() => IsFolder && FolderSizes.Known(Path) is { } size && (!IsWeighed || size.Bytes != Size) ? this with { Size = size.Bytes, IsWeighed = true } : this;
+
     [DllImport("shlwapi.dll", CharSet = CharSet.Unicode)]
     private static extern int StrCmpLogicalW(string a, string b);
 
-    /// <summary>Prima le cartelle, poi l'ordine scelto; a parità, il nome come lo ordina Windows (2 prima di 10).</summary>
+    /// <summary>Prima le cartelle (per peso invece stanno insieme ai file), poi l'ordine scelto; a parità, il nome come lo ordina Windows (2 prima di 10).</summary>
     public static Comparison<FileItem> Order(SortBy by, bool descending) => (a, b) =>
     {
-        if (a.IsFolder != b.IsFolder) return a.IsFolder ? -1 : 1;
+        if (a.IsFolder != b.IsFolder && by != SortBy.Size) return a.IsFolder ? -1 : 1;
         int result = by switch
         {
             SortBy.Date => a.Modified.CompareTo(b.Modified),

@@ -62,6 +62,8 @@ Exiting (`Ctrl+Alt+Shift+Q`) puts everything back. It never goes online: see [PR
   An app rule can open a program there every time.
 - **File manager** (`Win+E`, or `>files` in the launcher): folders as a list or thumbnails, previews of pictures, text, PDF, audio and video (several selected items show as small thumbnails side by side), a filter as you type
   and, with `Enter`, search in subfolders. Each folder remembers its view. Windows itself copies, moves and recycles, so `Ctrl+Z` undoes, and the menu with the Windows options is one click away.
+  Select a folder to see its size, or sort by size to bring the heaviest to the top. `F3` opens a second folder in the same window: `Tab` switches side, `F5` copies and `F6` moves to the other one.
+  If a file can't be deleted, moved or renamed because it is in use, it tells you which program has it open and takes you there.
   In Settings → System you can have other programs open it too, while NovaShell is running. If it does not answer, Windows File Explorer opens, and after two failures in a minute folders go back to it.
 - **Multiple screens**: each one has its own bar, frame, panels and workspaces.
 - **Windows controls** (keyboard language, network, Bluetooth, volume, battery) in the bar, separate from the icons of background apps.
@@ -113,6 +115,7 @@ With the mouse: drag a window onto another to swap them, onto another screen to 
 - Windows of programs run as administrator can't be moved, and shortcuts don't respond while one is active.
 - Windows are never made smaller than their app allows: they only overlap when the screen has no room left for all of them.
 - If NovaShell closes unexpectedly, start it again or run `NovaShell.exe --restore` to bring back windows, taskbar, colours and the program that opens folders.
+- For a folder in use, the file manager checks the files inside it, not who holds the folder itself (a terminal, for example).
 - Programs that start `explorer.exe` directly, the Recycle Bin and Control Panel always open Windows File Explorer.
 - With *Start with Windows → First* (Settings → System), NovaShell starts before explorer and loads it out of sight. If it ever
   gets stuck on an empty screen, press `Ctrl+Alt+Del`, sign out and back in: that time explorer starts in view.
