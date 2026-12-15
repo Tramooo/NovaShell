@@ -8,6 +8,7 @@ using ManagedShell;
 using ManagedShell.AppBar;
 using ManagedShell.Common.Helpers;
 using Microsoft.Win32;
+using NovaShell.Files;
 using NovaShell.Services;
 using NovaShell.Tiling;
 using NovaShell.Views;
@@ -16,6 +17,7 @@ namespace NovaShell;
 
 public partial class App : Application
 {
+    internal const string SingleInstanceName = @"Local\NovaShell.SingleInstance";
     private static Mutex? _singleInstance;
 
     private ShellManager? _shellManager;
@@ -29,7 +31,7 @@ public partial class App : Application
     private GameStrip? _gameStrip;
     private SettingsWindow? _settings;
     private DispatcherTimer? _colorTimer, _frameTimer, _screenTimer;
-    private (string colors, string frame, bool icons) _applied;
+    private (string colors, string frame, bool icons, bool files, bool folders) _applied;
     /// <summary>NovaShell è al posto della taskbar, non accanto: gestisce finestre, tasto Win e colori di Windows.</summary>
     private bool _replacesTaskbar;
     private WallpaperService? _wallpaper;
@@ -55,6 +57,13 @@ public partial class App : Application
     {
         base.OnStartup(e);
 
+        // L'esplora file: stesso programma, ma un processo a parte che non tocca barra, finestre e impostazioni
+        if (e.Args.Contains(FilesClient.HostArgument, StringComparer.OrdinalIgnoreCase))
+        {
+            FilesHost.Start(this);
+            return;
+        }
+
         // Usato da restore-explorer.ps1: rimette a posto quello che una chiusura improvvisa può aver lasciato
         if (e.Args.Contains("--restore", StringComparer.OrdinalIgnoreCase))
         {
@@ -62,6 +71,7 @@ public partial class App : Application
             WindowsColors.Restore();
             TaskbarGuard.Restore();
             DesktopIcons.Show(true);
+            FolderDefault.Set(false);
             Shutdown();
             return;
         }
@@ -178,7 +188,14 @@ public partial class App : Application
             _ = Task.Run(StartupRunner.RunAll);
         }
 
+        if (File.Exists(FilesClient.GivenUpFile))
+        {
+            File.Delete(FilesClient.GivenUpFile);
+            Config.Set(c => c.FilesDefault = false);
+        }
         _applied = Snapshot();
+        if (_applied.files) Later.Run(5000, PrepareFiles); // prima ciò che si vede
+        FolderDefault.Set(_applied.folders);
         Config.Changed += ApplySettings;
     }
 
@@ -303,10 +320,10 @@ public partial class App : Application
     // ---------- Impostazioni ----------
 
     /// <summary>Le impostazioni che richiedono lavoro quando cambiano.</summary>
-    private static (string colors, string frame, bool icons) Snapshot()
+    private static (string colors, string frame, bool icons, bool files, bool folders) Snapshot()
     {
         var c = Config.Current;
-        return ($"{c.AutoColor} {c.Hue} {c.SyncWindows}", $"{c.FrameThickness} {c.CornerRadius} {c.Language}", c.HideDesktopIcons);
+        return ($"{c.AutoColor} {c.Hue} {c.SyncWindows}", $"{c.FrameThickness} {c.CornerRadius} {c.Language}", c.HideDesktopIcons, c.OwnFiles, c.OwnFiles && c.FilesDefault);
     }
 
     private void ApplySettings()
@@ -326,12 +343,26 @@ public partial class App : Application
             if (IsShellMode && _wallpaper != null) ShowWallpaper(); // ha un menu, da rifare se cambia la lingua
         });
         if (now.icons != _applied.icons) DesktopIcons.Show(!now.icons);
+        if (now.files != _applied.files) _ = Task.Run(now.files ? FilesClient.Prepare : FilesClient.Leave);
+        if (now.folders != _applied.folders) FolderDefault.Set(now.folders);
         _applied = now;
 
         _winKey?.SetShortcuts(BuildShortcuts());
         _notifications?.ApplySettings();
         _clips?.ApplySettings();
         _windows?.ApplySettings();
+    }
+
+    private static void PrepareFiles()
+    {
+        if (Config.Current.OwnFiles) _ = Task.Run(FilesClient.Prepare);
+    }
+
+    /// <summary>La finestra nuova va attivata appena compare: NovaShell non è in primo piano, e Windows da solo non lo fa.</summary>
+    public void OpenFiles()
+    {
+        _windows?.Await("NovaShell");
+        FilesClient.OpenInBackground();
     }
 
     /// <summary>Trascinando un cursore arrivano molti cambi: agisce quando si ferma.</summary>
@@ -397,7 +428,7 @@ public partial class App : Application
     /// <summary>False se NovaShell è già aperta. Aspetta un po', perché durante un riavvio la vecchia può essere in chiusura.</summary>
     private static bool BecomeSingleInstance()
     {
-        _singleInstance = new Mutex(false, @"Local\NovaShell.SingleInstance");
+        _singleInstance = new Mutex(false, SingleInstanceName);
         try
         {
             return _singleInstance.WaitOne(TimeSpan.FromSeconds(8));
@@ -418,6 +449,7 @@ public partial class App : Application
         {
             if (action.Shortcut is not { } shortcut) continue;
             if (action.Id == "clipboard" && !Config.Current.ClipboardHistory) continue; // la combinazione torna a Windows
+            if (action.Id == "files" && !Config.Current.OwnFiles) continue;
             keys[(shortcut.Modifiers, shortcut.Key)] = action.Id switch
             {
                 "dashboard" => ToggleDashboard,
@@ -426,6 +458,7 @@ public partial class App : Application
                 "settings" => ShowSettings,
                 "terminal" => () => windows.Await(OpenTerminal()),
                 "browser" => () => { if (Browser.Open() is { } app) windows.Await(app); },
+                "files" => OpenFiles,
                 "close" => windows.CloseActive,
                 "maximize" => windows.ToggleMaximize,
                 "float" => windows.ToggleFloating,
@@ -594,6 +627,8 @@ public partial class App : Application
         _gameStrip?.Close();
         _games?.Dispose();
         if (Config.Current.HideDesktopIcons) DesktopIcons.Show(true);
+        FolderDefault.Set(false);
+        if (!Task.Run(FilesClient.Leave).Wait(2000)) Log("L'esplora file non ha risposto alla chiusura");
 
         _winKey?.Dispose();
         _winKey = null;

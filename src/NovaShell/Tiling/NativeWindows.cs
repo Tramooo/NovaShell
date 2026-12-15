@@ -1,5 +1,6 @@
 using System.Runtime.InteropServices;
 using System.Text;
+using NovaShell.Services;
 using static NovaShell.Services.WindowTools;
 
 namespace NovaShell.Tiling;
@@ -170,6 +171,7 @@ internal static class NativeWindows
     /// <summary>Il nome che si legge: quello dichiarato dal programma o, per le app dello Store, il titolo della finestra.</summary>
     public static string NameOf(IntPtr h, string app)
     {
+        if (app == "NovaShell") return Lang.T("File", "Files"); // delle finestre di NovaShell si gestiscono solo quelle dell'esplora file
         try
         {
             if (ClassOf(h) == "ApplicationFrameWindow")
@@ -275,7 +277,9 @@ internal static class NativeWindows
     /// <summary>La misura più piccola che la finestra dichiara di accettare, bordi invisibili compresi.</summary>
     public static (int width, int height) MinSize(IntPtr h)
     {
-        var info = new MinMaxInfo();
+        // Gli stessi valori che manda Windows: i programmi WPF se li ricordano, e con degli zeri si disegnerebbero alla misura minima
+        CursorPoint Metric(int x, int y) => new() { X = GetSystemMetrics(x), Y = GetSystemMetrics(y) };
+        var info = new MinMaxInfo { MaxSize = Metric(0, 1), MinTrack = Metric(34, 35), MaxTrack = Metric(59, 60) };
         // 0x24 = WM_GETMINMAXINFO; 2 = non aspetta un programma bloccato
         return SendMessageTimeout(h, 0x24, IntPtr.Zero, ref info, 2, 60, out _) == IntPtr.Zero ? (0, 0) : (info.MinTrack.X, info.MinTrack.Y);
     }

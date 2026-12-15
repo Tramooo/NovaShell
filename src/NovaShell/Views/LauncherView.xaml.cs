@@ -81,6 +81,7 @@ public partial class LauncherView : UserControl, IDrawerContent
 
         yield return new("\uEB9F", Lang.T("Cambia sfondo", "Change wallpaper"), WallpaperWord, ShowWallpapers);
         yield return new("\uE713", Lang.T("Impostazioni di NovaShell", "NovaShell settings"), Lang.T("impostazioni", "settings"), Closing(App.Instance.ShowSettings));
+        if (Config.Current.OwnFiles) yield return Closes(FilesCommand);
         if (Config.Current.ClipboardHistory)
             yield return new("\uE77F", Lang.T("Incolla qualcosa copiato prima", "Paste something copied earlier"), ClipsWord, ShowClips);
         yield return new("\uE722", Lang.T("Cattura lo schermo", "Capture the screen"), Lang.T("cattura", "capture"), () =>
@@ -104,6 +105,17 @@ public partial class LauncherView : UserControl, IDrawerContent
         yield return new("\uE7E8", Lang.T("Spegni il PC", "Shut down the PC"), Lang.T("spegni", "shutdown"), Closing(() => SessionView.RunShutdown("/s /t 0")),
             Lang.T("Spegnere? Premi di nuovo Invio", "Shut down? Press Enter again"));
     }
+
+    private static LauncherCommand FilesCommand => new("\uE8B7", Lang.T("File", "Files"), "file", App.Instance.OpenFiles);
+
+    private LauncherCommand Closes(LauncherCommand command) => command with
+    {
+        Run = () =>
+        {
+            CloseRequested?.Invoke();
+            command.Run();
+        },
+    };
 
     /// <summary>Quelli pericolosi partono solo alla seconda richiesta, e non per un doppio clic.</summary>
     private void Run(LauncherCommand command)
@@ -227,6 +239,7 @@ public partial class LauncherView : UserControl, IDrawerContent
                 .OrderByDescending(x => x.score)
                 .ThenBy(x => x.Name, StringComparer.CurrentCultureIgnoreCase)
                 .Select(x => x.item is OpenWindow w ? new LauncherWindow(w, x.Name, IconOf(w)) : x.item);
+            if (Config.Current.OwnFiles && Score(FilesCommand.Name, query) == 4) filtered = filtered.Prepend(Closes(FilesCommand));
             if (Calculator.Solve(query) is { } result) filtered = filtered.Prepend(new LauncherResult(result));
         }
 

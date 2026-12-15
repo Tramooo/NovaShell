@@ -80,6 +80,12 @@ public sealed class Config
     /// <summary>Il launcher ricorda gli ultimi testi e immagini copiati.</summary>
     public bool ClipboardHistory { get; set; } = true;
 
+    // File
+    /// <summary>Win+E apre l'esplora file di NovaShell invece di quello di Windows.</summary>
+    public bool OwnFiles { get; set; } = true;
+    /// <summary>Anche gli altri programmi aprono le cartelle con quello di NovaShell, finché è aperta.</summary>
+    public bool FilesDefault { get; set; }
+
     // In gioco
     public GameStatsMode GameStats { get; set; }
     public GameStatsPlace GameStatsPlace { get; set; } = GameStatsPlace.Center;
@@ -116,6 +122,13 @@ public sealed class Config
             Welcomed = Current.Welcomed, Language = Current.Language, SyncWindows = Current.SyncWindows, Notifications = Current.Notifications,
         };
         Notify();
+    }
+
+    /// <summary>Per l'esplora file, che le legge soltanto: le ha cambiate NovaShell.</summary>
+    public static void Reload()
+    {
+        Current = Load();
+        Changed?.Invoke();
     }
 
     private static void Notify()

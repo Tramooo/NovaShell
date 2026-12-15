@@ -344,6 +344,21 @@ public sealed class SettingsWindow : Window
             Choices(Autostart.IsFirst ? 2 : Autostart.IsOn ? 1 : 0, when => { if (when == 2) Autostart.SetFirst(); else Autostart.Set(when == 1); },
                 (0, "No"), (1, Lang.T("Dopo explorer", "After explorer")), (2, Lang.T("Per prima", "First"))));
 
+        Section(Lang.T("File", "Files"));
+        bool own = Config.Current.OwnFiles;
+        Switch(Lang.T("Usa l'esplora file di NovaShell", "Use NovaShell's file manager"), Lang.T("Altrimenti la sua scorciatoia torna a Windows", "Otherwise its shortcut goes back to Windows"), own, v =>
+        {
+            Config.Set(x => x.OwnFiles = v);
+            Rebuild();
+        });
+        if (own)
+            Switch(Lang.T("Aprilo anche dagli altri programmi", "Open it from other programs too"), Lang.T("Le cartelle si aprono con quello di NovaShell finché è aperta. Se ha un problema si apre quello di Windows", "Folders open with NovaShell's while it is running. If it has a problem, the Windows one opens"),
+                Config.Current.FilesDefault && Files.FolderDefault.IsOn, v =>
+                {
+                    Config.Set(x => x.FilesDefault = v);
+                    Files.FolderDefault.Set(v); // anche se dopo un guasto si era spento da solo
+                });
+
         Section("NovaShell");
         Fixed(Lang.T("Versione", "Version"), typeof(App).Assembly.GetName().Version!.ToString(3));
         Action(Lang.T("Log degli errori", "Error log"), Lang.T("Utile per segnalare un problema", "Useful for reporting a problem"), Lang.T("Apri cartella", "Open folder"),

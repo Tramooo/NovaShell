@@ -60,6 +60,9 @@ Exiting (`Ctrl+Alt+Shift+Q`) puts everything back. It never goes online: see [PR
 - **Photos and files from your phone**: type `>phone` in the launcher and scan the code with the camera. No app needed, on iPhone or Android. Files go to `Downloads`.
   It works on your home network only, while the panel is open, and only for the first phone that scans the code. Files are not encrypted on their way to the PC.
   An app rule can open a program there every time.
+- **File manager** (`Win+E`, or `>files` in the launcher): folders as a list or thumbnails, previews of pictures, text, PDF, audio and video (several selected items show as small thumbnails side by side), a filter as you type
+  and, with `Enter`, search in subfolders. Each folder remembers its view. Windows itself copies, moves and recycles, so `Ctrl+Z` undoes, and the menu with the Windows options is one click away.
+  In Settings → System you can have other programs open it too, while NovaShell is running. If it does not answer, Windows File Explorer opens, and after two failures in a minute folders go back to it.
 - **Multiple screens**: each one has its own bar, frame, panels and workspaces.
 - **Windows controls** (keyboard language, network, Bluetooth, volume, battery) in the bar, separate from the icons of background apps.
   Clicking one opens a small panel next to it: network address and speed, paired Bluetooth devices, volume of each app and audio outputs, battery charge. Right-click opens Windows settings. The keyboard volume keys show NovaShell's own panel.
@@ -75,6 +78,7 @@ Exiting (`Ctrl+Alt+Shift+Q`) puts everything back. It never goes online: see [PR
 | `Win+A` | Notifications and quick controls |
 | `Win+Alt+C` | Dashboard |
 | `Win+Alt+,` | NovaShell settings |
+| `Win+E` | Files |
 | `Win+T` | Terminal |
 | `Win+B` | Default browser |
 | `Win+arrows` | Move to the next window |
@@ -108,7 +112,8 @@ With the mouse: drag a window onto another to swap them, onto another screen to 
 
 - Windows of programs run as administrator can't be moved, and shortcuts don't respond while one is active.
 - Windows are never made smaller than their app allows: they only overlap when the screen has no room left for all of them.
-- If NovaShell closes unexpectedly, start it again or run `NovaShell.exe --restore` to bring back windows, taskbar and colours.
+- If NovaShell closes unexpectedly, start it again or run `NovaShell.exe --restore` to bring back windows, taskbar, colours and the program that opens folders.
+- Programs that start `explorer.exe` directly, the Recycle Bin and Control Panel always open Windows File Explorer.
 - With *Start with Windows → First* (Settings → System), NovaShell starts before explorer and loads it out of sight. If it ever
   gets stuck on an empty screen, press `Ctrl+Alt+Del`, sign out and back in: that time explorer starts in view.
 - Code comments, the error log and the scripts are in Italian.

@@ -79,6 +79,9 @@ Uscendo (`Ctrl+Alt+Shift+Q`) rimette tutto com'era. Non si collega a internet: v
 - **Appunti nel launcher**: `Win+V` mostra gli ultimi testi e immagini copiati. Scrivi per cercare, `Invio` incolla, `Canc` toglie. Restano solo in memoria, e ciò che i gestori di password segnano come riservato non viene letto.
 - **Foto e file dal telefono**: scrivi `>telefono` nel launcher e inquadra il codice con la fotocamera. Non serve un'app, né su iPhone né su Android. I file vanno in `Download`.
   Funziona solo nella rete di casa, finché il riquadro è aperto e per il primo telefono che inquadra il codice. Fino al PC i file viaggiano non cifrati.
+- **Esplora file** (`Win+E`, o `>file` nel launcher): cartelle in elenco o a miniature, anteprima di immagini, testi, PDF, audio e video (più elementi scelti si vedono in piccolo, uno accanto all'altro), filtro mentre scrivi
+  e, con `Invio`, ricerca nelle sottocartelle. Ogni cartella ricorda la sua vista. Copie, spostamenti e Cestino li fa Windows, quindi `Ctrl+Z` annulla e il menu con le opzioni di Windows resta a un clic.
+  In Impostazioni → Sistema puoi farlo aprire anche dagli altri programmi, finché NovaShell è aperta. Se non risponde si apre Esplora file di Windows, e dopo due guasti in un minuto le cartelle tornano a lui.
 - **Più schermi**: ognuno ha barra, cornice, pannelli e workspace suoi. Se ne scolleghi uno, le sue finestre passano
   al principale e tornano quando lo ricolleghi.
 - **Controlli di Windows** nella barra: lingua della tastiera, rete, Bluetooth, volume e batteria. Clic per aprire un riquadro accanto all'icona, clic destro per le impostazioni,
@@ -88,7 +91,7 @@ Uscendo (`Ctrl+Alt+Shift+Q`) rimette tutto com'era. Non si collega a internet: v
 - **Launcher** dal basso (tasto `Win` oppure `Alt+Spazio`): cerca tra tutte le app installate, sia classiche sia dello Store.
   - Trova anche le finestre già aperte, in qualunque workspace: `Invio` ti ci porta.
   - Fa i conti: scrivi `12*3,5` o `200+10%`, e `Invio` copia il risultato.
-  - Con `>` elenca i comandi: sfondi, impostazioni, cattura, appunti, telefono, tiling, disposizione, blocca, riavvia, spegni. Per gli ultimi due serve un secondo `Invio`.
+  - Con `>` elenca i comandi: sfondi, impostazioni, file, cattura, appunti, telefono, tiling, disposizione, blocca, riavvia, spegni. Per gli ultimi due serve un secondo `Invio`.
   - Frecce per muoverti, `Invio` per aprire, `Esc` per chiudere.
 - **Avvio automatico** dei programmi quando manca explorer (chiavi `Run` e `RunOnce`, cartelle Esecuzione automatica).
   - Rispetta le voci disattivate da Gestione attività.
@@ -107,6 +110,7 @@ Tiling, workspace e tasto `Win` sono attivi solo nelle modalità 2 e 3 (vedi sot
 | `Win+A` | Notifiche e controlli rapidi |
 | `Win+Alt+C` | Dashboard |
 | `Win+Alt+,` | Impostazioni di NovaShell |
+| `Win+E` | Esplora file |
 | `Win+T` | Terminale |
 | `Win+B` | Browser predefinito |
 | `Win+frecce` | Passa alla finestra accanto |
@@ -134,14 +138,15 @@ Tranne launcher, frecce e workspace, si cambiano tutte dalle impostazioni. `Win+
 I gesti con `Win` e il mouse si tolgono in Impostazioni → Finestre, e con un gioco a schermo intero sono spenti.
 
 Con il mouse: trascina una finestra su un'altra per scambiarle, su un altro schermo per portarcela, o un bordo per ridimensionare.
-Le altre combinazioni (`Win+E`, `Win+S`, `Win+Ctrl+frecce`, …) restano quelle di Windows.
+Le altre combinazioni (`Win+S`, `Win+R`, `Win+Ctrl+frecce`, …) restano quelle di Windows.
 
 Limiti:
 - le finestre dei programmi avviati come amministratore non si possono spostare, e mentre una è attiva le scorciatoie non rispondono;
 - le finestre non scendono sotto la misura minima della loro app: si sovrappongono solo quando sullo schermo non c'è più posto per tutte.
+- i programmi che avviano direttamente `explorer.exe`, il Cestino e il Pannello di controllo aprono sempre Esplora file di Windows.
 
 Se NovaShell si chiude di colpo, riavviala oppure lancia `NovaShell.exe --restore`:
-riporta in vista le finestre nascoste e, il secondo, anche taskbar e colori di Windows.
+riporta in vista le finestre nascoste e, il secondo, anche taskbar, colori di Windows e programma che apre le cartelle.
 
 ## Tre modi di usarla
 

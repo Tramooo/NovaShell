@@ -7,7 +7,8 @@ namespace NovaShell.Controls;
 /// <summary>Indicatore circolare da 0 a 1.</summary>
 public sealed class Ring : FrameworkElement
 {
-    private const double Stroke = 7;
+    /// <summary>Spessore dell'anello.</summary>
+    public double Stroke { get; init; } = 7;
 
     public static readonly DependencyProperty ValueProperty = Render<double>(nameof(Value), 0);
     public static readonly DependencyProperty FillProperty = Render<Brush?>("Fill", null);

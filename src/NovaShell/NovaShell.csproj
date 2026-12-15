@@ -8,8 +8,9 @@
     <UseWPF>true</UseWPF>
     <!-- ManagedShell usa System.Windows.Forms: senza questo manca nella versione autonoma -->
     <UseWindowsForms>true</UseWindowsForms>
+    <StartupObject>NovaShell.Program</StartupObject>
     <ApplicationIcon>NovaShell.ico</ApplicationIcon>
-    <Version>0.17.0</Version>
+    <Version>0.18.0</Version>
     <Product>NovaShell</Product>
     <Company>NovaShell contributors</Company>
     <Description>NovaShell</Description>

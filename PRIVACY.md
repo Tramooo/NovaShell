@@ -26,6 +26,8 @@ This data stays on your PC:
 - **Network, Bluetooth and audio**: network name, local address, traffic speed, names of paired devices, audio outputs and apps using sound, read from Windows
   for the bar and its panels. In memory only.
 - **Wallpapers**: NovaShell lists the pictures in the wallpaper folder, only while you are choosing one.
+- **Your files**: the file manager reads the folder you are in, and the file you select to preview it. Searching reads names only.
+  It remembers how you view each folder, so `file.json` holds the paths of those folders. The error log never holds file names.
 - **Win and volume keys**: NovaShell intercepts the keyboard to recognise them. It does not record what you type.
 - **Files in `%LOCALAPPDATA%\NovaShell`**: settings, error log, where each window was (process names, never titles), and what is needed to put Windows back as it was.
   The *Uninstall* button deletes them.
@@ -56,6 +58,8 @@ Questi dati restano sul tuo PC:
 - **Rete, Bluetooth e audio**: nome della rete, indirizzo locale, velocità del traffico, nomi dei dispositivi associati, delle uscite audio e dei programmi che usano l'audio,
   letti da Windows per la barra e i suoi riquadri. Solo in memoria.
 - **Sfondi**: NovaShell elenca le immagini nella cartella degli sfondi, solo mentre ne scegli uno.
+- **I tuoi file**: l'esplora file legge la cartella in cui sei, e il file che scegli per mostrarne l'anteprima. La ricerca legge solo i nomi.
+  Ricorda come guardi ogni cartella, quindi `file.json` contiene i percorsi di quelle cartelle. Nel log degli errori non finiscono nomi di file.
 - **Tasto Win e tasti volume**: NovaShell intercetta la tastiera per riconoscerli. Non registra ciò che scrivi.
 - **File in `%LOCALAPPDATA%\NovaShell`**: impostazioni, log degli errori, dove stavano le finestre (nomi dei processi, mai i titoli) e quanto serve a rimettere Windows com'era.
   Il pulsante *Disinstalla* li cancella.

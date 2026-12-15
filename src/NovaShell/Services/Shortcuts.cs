@@ -53,7 +53,7 @@ public sealed record ShellAction(string Id, string Italian, string English, stri
 {
     public string Title => Lang.T(Italian, English);
 
-    // Evitano le combinazioni di Windows, tranne quelle di funzioni che NovaShell sostituisce (A, T e B, che si muovono nella taskbar, Z, che affianca le finestre, Tab, che mostra i desktop, Shift+S, che cattura lo schermo, e V, che mostra gli appunti)
+    // Evitano le combinazioni di Windows, tranne quelle di funzioni che NovaShell sostituisce (A, T e B, che si muovono nella taskbar, E, che apre Esplora file, Z, che affianca le finestre, Tab, che mostra i desktop, Shift+S, che cattura lo schermo, e V, che mostra gli appunti)
     // e Q, che apre la ricerca: resta su Win+S
     public static readonly ShellAction[] All =
     [
@@ -63,6 +63,7 @@ public sealed record ShellAction(string Id, string Italian, string English, stri
         new("settings", "Apri le impostazioni di NovaShell", "Open NovaShell settings", "Alt+OemComma"),
         new("terminal", "Apri il terminale", "Open the terminal", "T"),
         new("browser", "Apri il browser", "Open the browser", "B"),
+        new("files", "Apri i file", "Open files", "E"),
         new("close", "Chiudi la finestra", "Close the window", "Q"),
         new("maximize", "Ingrandisci o ripristina", "Maximize or restore", "Alt+Return"),
         new("float", "Finestra libera o a riquadro", "Float or tile the window", "Alt+V"),

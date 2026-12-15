@@ -252,7 +252,7 @@ public sealed class PhoneView : UserControl, IDrawerContent
         }
         if (files.Length > MaxRows) parts.Add(Paragraph(Lang.T($"e altri {files.Length - MaxRows} prima", $"and {files.Length - MaxRows} earlier")));
         if (files.LastOrDefault(f => f.State == PhoneFileState.Done) is { Path: { } last })
-            parts.Add(Choice(Lang.T("Apri la cartella Download", "Open the Downloads folder"), () => Open("explorer.exe", $"/select,\"{last}\"")));
+            parts.Add(Choice(Lang.T("Apri la cartella Download", "Open the Downloads folder"), () => ShowInFolder(last)));
         Fill(parts.ToArray());
     }
 
@@ -277,6 +277,12 @@ public sealed class PhoneView : UserControl, IDrawerContent
         < 1 << 30 => $"{(bytes / 1048576.0).ToString("0.0", Lang.Culture)} MB",
         _ => $"{(bytes / 1073741824.0).ToString("0.00", Lang.Culture)} GB",
     };
+
+    private static void ShowInFolder(string path)
+    {
+        if (Config.Current.OwnFiles) Files.FilesClient.OpenInBackground(System.IO.Path.GetDirectoryName(path), path);
+        else Files.WindowsExplorer.Open(null, path);
+    }
 
     private static void Open(string target, string arguments = "")
     {
