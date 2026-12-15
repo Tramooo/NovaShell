@@ -10,7 +10,7 @@
     <UseWindowsForms>true</UseWindowsForms>
     <StartupObject>NovaShell.Program</StartupObject>
     <ApplicationIcon>NovaShell.ico</ApplicationIcon>
-    <Version>0.20.0</Version>
+    <Version>0.21.0</Version>
     <Product>NovaShell</Product>
     <Company>NovaShell contributors</Company>
     <Description>NovaShell</Description>

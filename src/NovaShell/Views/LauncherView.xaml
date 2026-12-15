@@ -37,6 +37,7 @@
                      VirtualizingPanel.IsVirtualizing="True" VirtualizingPanel.VirtualizationMode="Recycling"
                      VirtualizingPanel.ScrollUnit="Pixel" MouseUp="Results_MouseUp">
                 <ListBox.Resources>
+                    <BooleanToVisibilityConverter x:Key="WhenTrue" />
                     <Style TargetType="ScrollBar" BasedOn="{StaticResource SlimScrollBar}" />
                     <DataTemplate DataType="{x:Type l:AppEntry}">
                         <StackPanel Orientation="Horizontal" Height="30">
@@ -53,6 +54,31 @@
                             <TextBlock Text="{Binding Detail}" FontSize="12" Margin="12,1,0,0" VerticalAlignment="Center"
                                        TextTrimming="CharacterEllipsis" Foreground="{DynamicResource SubtleTextBrush}" />
                         </DockPanel>
+                    </DataTemplate>
+                    <DataTemplate DataType="{x:Type views:LauncherFile}">
+                        <DockPanel Height="30">
+                            <TextBlock DockPanel.Dock="Left" Text="{Binding Glyph}" FontFamily="{StaticResource IconFont}" FontSize="18" Width="28" Margin="0,0,14,0"
+                                       TextAlignment="Center" VerticalAlignment="Center" Foreground="{DynamicResource AccentBrush}" />
+                            <TextBlock DockPanel.Dock="Right" Text="{l:Loc 'Ctrl+Invio: cartella', 'Ctrl+Enter: folder'}" FontSize="12" Margin="12,1,0,0" VerticalAlignment="Center"
+                                       Foreground="{DynamicResource SubtleTextBrush}"
+                                       Visibility="{Binding IsSelected, RelativeSource={RelativeSource AncestorType=ListBoxItem}, Converter={StaticResource WhenTrue}}" />
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="Auto" MaxWidth="300" />
+                                    <ColumnDefinition />
+                                </Grid.ColumnDefinitions>
+                                <TextBlock Text="{Binding Name}" FontSize="14" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                                <TextBlock Grid.Column="1" Text="{Binding Detail}" FontSize="12" Margin="12,1,0,0" VerticalAlignment="Center"
+                                           TextTrimming="CharacterEllipsis" Foreground="{DynamicResource SubtleTextBrush}" />
+                            </Grid>
+                        </DockPanel>
+                    </DataTemplate>
+                    <DataTemplate DataType="{x:Type views:LauncherMore}">
+                        <StackPanel Orientation="Horizontal" Height="30">
+                            <TextBlock Text="&#xE712;" FontFamily="{StaticResource IconFont}" FontSize="18" Width="28" Margin="0,0,14,0"
+                                       TextAlignment="Center" VerticalAlignment="Center" Foreground="{DynamicResource AccentBrush}" />
+                            <TextBlock Text="{Binding Name}" FontSize="14" VerticalAlignment="Center" />
+                        </StackPanel>
                     </DataTemplate>
                     <DataTemplate DataType="{x:Type views:LauncherResult}">
                         <DockPanel Height="30">

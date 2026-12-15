@@ -163,6 +163,7 @@ public partial class App : Application
         if (Config.Current.HideDesktopIcons) DesktopIcons.Show(false);
         _started = true;
         if (first) _ = Uncover();
+        Later.Run(60000, RefreshFileNames); // non all'accensione, quando il disco è già impegnato
 
         _hotkeys = new HotkeyService();
         // Alt+Spazio: launcher
@@ -350,6 +351,7 @@ public partial class App : Application
         _winKey?.SetShortcuts(BuildShortcuts());
         _notifications?.ApplySettings();
         _clips?.ApplySettings();
+        if (!Config.Current.FindFiles) FileNames.Forget();
         _windows?.ApplySettings();
     }
 
@@ -363,6 +365,24 @@ public partial class App : Application
     {
         _windows?.Await("NovaShell");
         FilesClient.OpenInBackground();
+    }
+
+    /// <summary>Una cartella, o un file scelto dentro la sua, con l'esplora file preferito.</summary>
+    public void ShowInFiles(string? folder, string? select = null)
+    {
+        if (!Config.Current.OwnFiles)
+        {
+            _ = Task.Run(() => WindowsExplorer.Open(folder, select));
+            return;
+        }
+        _windows?.Await("NovaShell");
+        FilesClient.OpenInBackground(folder, select);
+    }
+
+    /// <summary>Aggiorna l'elenco dei file per il launcher. Mai durante un gioco: il disco serve a lui.</summary>
+    public void RefreshFileNames()
+    {
+        if (Config.Current.FindFiles && _games is not { IsPlaying: true }) FileNames.Refresh();
     }
 
     /// <summary>Trascinando un cursore arrivano molti cambi: agisce quando si ferma.</summary>

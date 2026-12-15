@@ -7,6 +7,8 @@ Si ispira a [Hyprland](https://github.com/hyprwm/Hyprland) e [caelestia-dots](ht
 È scritta in WPF su .NET 10 e usa [ManagedShell](https://github.com/cairoshell/ManagedShell)
 per le parti di basso livello: icone di sistema (tray), elenco delle finestre e spazio riservato alla barra.
 
+> **Realizzata con l'IA**: l'intero progetto, dal codice alla documentazione, è stato realizzato con l'uso dell'intelligenza artificiale.
+
 > **Stato**: anteprima, provata in una macchina virtuale e su un PC con due schermi.
 
 ![Tre finestre disposte a riquadri](docs/tiling.png)
@@ -93,6 +95,7 @@ Uscendo (`Ctrl+Alt+Shift+Q`) rimette tutto com'era. Non si collega a internet: v
 - **Colori di Windows** presi dallo sfondo: modalità scura e colore principale. Uscendo tornano i tuoi.
 - **Launcher** dal basso (tasto `Win` oppure `Alt+Spazio`): cerca tra tutte le app installate, sia classiche sia dello Store.
   - Trova anche le finestre già aperte, in qualunque workspace: `Invio` ti ci porta.
+  - Trova **file e cartelle** per nome, su tutti i dischi del PC: le parole valgono in qualsiasi ordine. `Invio` apre, `Ctrl+Invio` mostra la cartella che lo contiene; di programmi e script `Invio` mostra la cartella. Restano fuori file nascosti, Windows, programmi, dati delle app, giochi di Steam, rete e chiavette. Si spegne in Impostazioni → Pannelli.
   - Fa i conti: scrivi `12*3,5` o `200+10%`, e `Invio` copia il risultato.
   - Con `>` elenca i comandi: sfondi, impostazioni, file, cattura, appunti, telefono, tiling, disposizione, blocca, riavvia, spegni. Per gli ultimi due serve un secondo `Invio`.
   - Frecce per muoverti, `Invio` per aprire, `Esc` per chiudere.
@@ -264,6 +267,7 @@ Le modalità 2 e 3 valgono solo per il tuo utente, dopo esserti disconnesso e ri
 | `Views/LauncherView`, `DashboardView`, `LevelsView`, `SessionView` | Contenuto dei pannelli |
 | `Services/MediaService.cs`, `AudioService.cs`, `BrightnessService.cs`, `SystemStats.cs` | Musica, volume, luminosità, risorse |
 | `Services/AppCatalog.cs` | Elenco, icone e avvio delle app (`shell:AppsFolder`) |
+| `Files/FileNames.cs` | I nomi dei file, per cercarli dal launcher |
 | `Services/Calculator.cs` | I conti del launcher |
 | `Services/StartupRunner.cs` | Programmi in esecuzione automatica |
 | `Services/HotkeyService.cs` | Scorciatoie globali |

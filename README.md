@@ -6,6 +6,8 @@ A desktop shell for Windows 11, inspired by Hyprland and [caelestia-dots](https:
 animated panels, launcher, tiling with workspaces, and colours taken from your wallpaper.
 Written in WPF on .NET 10, with [ManagedShell](https://github.com/cairoshell/ManagedShell) for the low-level parts.
 
+> **Made with AI**: the entire project, from the code to the documentation, was made using artificial intelligence.
+
 > **Status**: early preview, tested in a virtual machine and on one PC with two screens.
 
 ![Three tiled windows](docs/tiling.png)
@@ -46,6 +48,7 @@ Exiting (`Ctrl+Alt+Shift+Q`) puts everything back. It never goes online: see [PR
   `Enter` confirms, `Esc` cancels. Pictures come from `Pictures\Wallpapers` and from Windows, or from a folder you choose in Settings.
   It also finds windows that are already open, in any workspace, and takes you there; does sums such as `12*3.5` or `200+10%`, and `Enter` copies the result;
   and lists commands when you type `>`: wallpapers, settings, tiling, layout, lock, restart, shut down. The last two ask for a second `Enter`.
+  It finds **files and folders** by name too, on all the disks of the PC, with words in any order. `Enter` opens them, `Ctrl+Enter` shows the containing folder; for programs and scripts `Enter` shows the folder. Hidden files, Windows, programs, app data, Steam games, network and USB drives are left out. Turn it off in Settings → Panels.
 - **Large clock** on the wallpaper, in four positions. You can turn it off in Settings.
 - **Tiling** in a spiral like Hyprland, with windows that slide into place and 9 workspaces on each screen. If NovaShell restarts, the windows still open go back to their workspace and place.
 - **Three layouts**: spiral, main and stack, columns. Pick one in Settings → Windows; `Win+Alt+O` changes it in the current workspace only.

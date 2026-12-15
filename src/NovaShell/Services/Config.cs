@@ -81,6 +81,8 @@ public sealed class Config
     public bool ClipboardHistory { get; set; } = true;
 
     // File
+    /// <summary>Il launcher cerca anche tra i file del PC.</summary>
+    public bool FindFiles { get; set; } = true;
     /// <summary>Win+E apre l'esplora file di NovaShell invece di quello di Windows.</summary>
     public bool OwnFiles { get; set; } = true;
     /// <summary>Anche gli altri programmi aprono le cartelle con quello di NovaShell, finché è aperta.</summary>

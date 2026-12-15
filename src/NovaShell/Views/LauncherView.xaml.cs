@@ -4,6 +4,7 @@ using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Threading;
 using ManagedShell.Common.Helpers;
+using NovaShell.Files;
 using NovaShell.Services;
 using NovaShell.Tiling;
 
@@ -26,6 +27,21 @@ public sealed record LauncherWindow(OpenWindow Window, string Name, ImageSource?
 /// <summary>Il risultato di un conto.</summary>
 public sealed record LauncherResult(string Value);
 
+/// <summary>Un file o una cartella del PC.</summary>
+/// <param name="IsGone">È stato spostato o eliminato dopo l'ultima lettura.</param>
+public sealed record LauncherFile(FileItem Item, bool IsGone)
+{
+    public string Glyph => FileIcons.Glyph(FileIcons.KindOf(Item));
+    public string Name => Item.Name;
+    public string Detail => IsGone ? Lang.T("Non c'è più", "No longer there") : Item.Place;
+}
+
+/// <summary>L'ultima voce, quando i file trovati sono più di quelli mostrati.</summary>
+public sealed record LauncherMore(int Total)
+{
+    public string Name => Lang.T($"Mostra tutti ({Total:N0})", $"Show all ({Total:N0})");
+}
+
 public partial class LauncherView : UserControl, IDrawerContent
 {
     // In comune tra gli schermi: l'elenco è lo stesso
@@ -43,6 +59,12 @@ public partial class LauncherView : UserControl, IDrawerContent
     private IntPtr _target; // finestra in cui incollare
     private bool _pasting;
 
+    private const int FewFiles = 6, MostFiles = 500;
+    private FileNames.Found? _files;
+    private CancellationTokenSource? _finding;
+    private bool _isOpen, _allFiles, _opening;
+    private readonly HashSet<string> _gone = new(StringComparer.OrdinalIgnoreCase);
+
     private static string ClipsWord => Lang.T("appunti", "clipboard");
     private static string WallpaperWord => Lang.T("sfondi", "wallpaper");
 
@@ -53,21 +75,100 @@ public partial class LauncherView : UserControl, IDrawerContent
         InitializeComponent();
         Wallpapers.Applied += () => CloseRequested?.Invoke();
         LoadApps(); // subito, così la prima apertura è già pronta
+        FileNames.Changed += () => Dispatcher.BeginInvoke(DispatcherPriority.Background, () =>
+        {
+            if (_isOpen) FindFiles();
+        });
     }
 
     public void OnOpened()
     {
         _windows = App.Instance.WindowManager?.OpenWindows() ?? [];
         _target = WindowTools.GetForegroundWindow(); // il launcher lo diventa subito dopo
-        (_confirming, _enterDown) = (null, false);
+        (_confirming, _enterDown, _isOpen) = (null, false, true);
+        _gone.Clear();
         SearchBox.Text = string.Empty;
         ApplyFilter();
         // La finestra diventa attiva subito dopo: il focus va chiesto a quel punto
         Dispatcher.BeginInvoke(DispatcherPriority.Input, () => SearchBox.Focus());
         LoadApps();
+        Later.Run(400 * Config.Current.AnimationScale, App.Instance.RefreshFileNames); // dopo l'animazione di apertura
     }
 
-    public void OnClosed() => Wallpapers.Close();
+    public void OnClosed()
+    {
+        _isOpen = false;
+        _finding?.Cancel();
+        _files = null;
+        Wallpapers.Close();
+    }
+
+    // ---------- File ----------
+
+    /// <summary>Il testo da cercare tra i file; null se non è una ricerca di file.</summary>
+    private string? FileQuery()
+    {
+        string query = SearchBox.Text.Trim();
+        return Config.Current.FindFiles && query.Length >= FileNames.ShortestQuery && !query.StartsWith('>') ? query : null;
+    }
+
+    private async void FindFiles()
+    {
+        _finding?.Cancel();
+        if (FileQuery() is not { } query)
+        {
+            _files = null;
+            return;
+        }
+        var finding = _finding = new CancellationTokenSource();
+        try
+        {
+            var found = await Task.Run(() => FileNames.Search(query, MostFiles, finding.Token), finding.Token);
+            if (finding.IsCancellationRequested) return; // intanto si è scritto altro
+            _files = found;
+            ApplyFilter(keepSelection: true);
+        }
+        catch (OperationCanceledException)
+        {
+        }
+    }
+
+    private IEnumerable<object> FileRows()
+    {
+        if (FileQuery() is not { } query || _files is not { } files) return [];
+        // Finché non arrivano quelli nuovi restano i vecchi che vanno ancora bene, così l'elenco non lampeggia
+        var items = files.Query == query ? files.Items : files.Items.Where(i => FileNames.Matches(i.Name, query));
+        var rows = items.Take(_allFiles ? MostFiles : FewFiles).Select(i => (object)new LauncherFile(i, _gone.Contains(i.Path)));
+        return _allFiles || files.Query != query || files.Total <= FewFiles ? rows : rows.Append(new LauncherMore(files.Total));
+    }
+
+    /// <param name="inFolder">Mostra la cartella che lo contiene invece di aprirlo.</param>
+    private async Task Open(FileItem item, bool inFolder)
+    {
+        if (_opening) return;
+        _opening = true;
+        try
+        {
+            string query = SearchBox.Text;
+            // Fuori da questo thread: un disco fermo impiega qualche secondo a ripartire
+            bool exists = await Task.Run(() => item.IsFolder ? System.IO.Directory.Exists(item.Path) : System.IO.File.Exists(item.Path));
+            if (!_isOpen || SearchBox.Text != query) return; // nel frattempo ha cambiato idea
+            if (!exists)
+            {
+                _gone.Add(item.Path);
+                ApplyFilter(keepSelection: true);
+                return;
+            }
+            CloseRequested?.Invoke();
+            if (inFolder || (!item.IsFolder && FileNames.IsProgram(item.Path))) App.Instance.ShowInFiles(item.Place, item.Path);
+            else if (item.IsFolder) App.Instance.ShowInFiles(item.Path);
+            else Launcher.Open(item.Path);
+        }
+        finally
+        {
+            _opening = false;
+        }
+    }
 
     // ---------- Comandi ----------
 
@@ -204,8 +305,11 @@ public partial class LauncherView : UserControl, IDrawerContent
         thread.Start();
     }
 
-    private void ApplyFilter()
+    /// <param name="keepSelection">La ricerca è la stessa: la voce scelta non cambia.</param>
+    private void ApplyFilter(bool keepSelection = false)
     {
+        object? selected = keepSelection ? Results.SelectedItem : null;
+        int selectedIndex = keepSelection ? Results.SelectedIndex : 0;
         string query = SearchBox.Text.Trim();
         string? wallpapers = WallpaperQuery(SearchBox.Text);
         Wallpapers.Visibility = wallpapers != null ? Visibility.Visible : Visibility.Collapsed;
@@ -241,18 +345,30 @@ public partial class LauncherView : UserControl, IDrawerContent
                 .Select(x => x.item is OpenWindow w ? new LauncherWindow(w, x.Name, IconOf(w)) : x.item);
             if (Config.Current.OwnFiles && Score(FilesCommand.Name, query) == 4) filtered = filtered.Prepend(Closes(FilesCommand));
             if (Calculator.Solve(query) is { } result) filtered = filtered.Prepend(new LauncherResult(result));
+            filtered = filtered.Concat(FileRows());
         }
 
-        Results.ItemsSource = filtered.ToList();
+        var rows = filtered.ToList();
+        Results.ItemsSource = rows;
         if (Results.Items.Count > 0)
         {
-            Results.SelectedIndex = 0;
-            Results.ScrollIntoView(Results.Items[0]);
+            // Se era la prima resta la prima, anche quando ne arrivano di migliori
+            int same = selectedIndex > 0 ? rows.FindIndex(row => IsSame(row, selected)) : 0;
+            Results.SelectedIndex = same >= 0 ? same : Math.Clamp(selectedIndex, 0, rows.Count - 1);
+            Results.ScrollIntoView(Results.SelectedItem);
         }
         EmptyMessage.Text = clips != null && copied.Count == 0
-            ? Lang.T("Qui compare ciò che copi", "What you copy appears here") : Lang.T("Nessun risultato", "No results");
+            ? Lang.T("Qui compare ciò che copi", "What you copy appears here") : FileQuery() != null && FileNames.IsFirstRead ? Lang.T("Leggo i nomi dei file…", "Reading file names…")
+            : Lang.T("Nessun risultato", "No results");
         EmptyMessage.Visibility = query.Length > 0 && Results.Items.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
     }
+
+    private static bool IsSame(object row, object? other) => (row, other) switch
+    {
+        (LauncherFile a, LauncherFile b) => a.Item.Path == b.Item.Path,
+        (LauncherWindow a, LauncherWindow b) => a.Window.Handle == b.Window.Handle,
+        _ => Equals(row, other),
+    };
 
     private static int ScoreOf(OpenWindow window, string name, string query)
     {
@@ -304,6 +420,13 @@ public partial class LauncherView : UserControl, IDrawerContent
                 Copy(result.Value);
                 CloseRequested?.Invoke();
                 break;
+            case LauncherFile file when !_enterDown:
+                _ = Open(file.Item, inFolder: Keyboard.Modifiers == ModifierKeys.Control);
+                break;
+            case LauncherMore when !_enterDown:
+                _allFiles = true;
+                ApplyFilter(keepSelection: true);
+                break;
             case Clip clip when !_enterDown: // Invio ancora premuto dal comando che ha aperto l'elenco
                 _ = Paste(clip);
                 break;
@@ -341,9 +464,10 @@ public partial class LauncherView : UserControl, IDrawerContent
 
     private void SearchBox_TextChanged(object sender, TextChangedEventArgs e)
     {
-        _confirming = null;
+        (_confirming, _allFiles) = (null, false);
         Placeholder.Visibility = SearchBox.Text.Length == 0 ? Visibility.Visible : Visibility.Collapsed;
         ApplyFilter();
+        FindFiles();
     }
 
     private void View_PreviewKeyDown(object sender, KeyEventArgs e)

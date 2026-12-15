@@ -29,6 +29,8 @@ This data stays on your PC:
 - **Wallpapers**: NovaShell lists the pictures in the wallpaper folder, only while you are choosing one.
 - **Your files**: the file manager reads the folder you are in, and the file you select to preview it. Searching reads names only. Folder sizes, and the programs that have a file open, are only kept in memory.
   It remembers how you view each folder, so `file.json` holds the paths of those folders. The error log never holds file names.
+- **Names of your files**: to find them from the launcher, NovaShell lists the files on the disks of the PC, leaving out Windows, programs and app data. Names, folders, sizes and dates only, never the content.
+  In memory only. Turn it off in Settings → Panels.
 - **Win and volume keys**: NovaShell intercepts the keyboard to recognise them. It does not record what you type.
 - **Files in `%LOCALAPPDATA%\NovaShell`**: settings, error log, where each window was (process names, never titles), and what is needed to put Windows back as it was.
   The *Uninstall* button deletes them.
@@ -62,6 +64,8 @@ Questi dati restano sul tuo PC:
 - **Sfondi**: NovaShell elenca le immagini nella cartella degli sfondi, solo mentre ne scegli uno.
 - **I tuoi file**: l'esplora file legge la cartella in cui sei, e il file che scegli per mostrarne l'anteprima. La ricerca legge solo i nomi. Il peso delle cartelle, e i programmi che tengono aperto un file, restano solo in memoria.
   Ricorda come guardi ogni cartella, quindi `file.json` contiene i percorsi di quelle cartelle. Nel log degli errori non finiscono nomi di file.
+- **Nomi dei tuoi file**: per trovarli dal launcher, NovaShell elenca i file sui dischi del PC, senza Windows, programmi e dati delle app. Solo nomi, cartelle, dimensioni e date, mai il contenuto.
+  Solo in memoria. Si disattiva in Impostazioni → Pannelli.
 - **Tasto Win e tasti volume**: NovaShell intercetta la tastiera per riconoscerli. Non registra ciò che scrivi.
 - **File in `%LOCALAPPDATA%\NovaShell`**: impostazioni, log degli errori, dove stavano le finestre (nomi dei processi, mai i titoli) e quanto serve a rimettere Windows com'era.
   Il pulsante *Disinstalla* li cancella.

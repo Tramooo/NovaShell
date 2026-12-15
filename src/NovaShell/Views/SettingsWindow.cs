@@ -288,6 +288,7 @@ public sealed class SettingsWindow : Window
 
         Section("Launcher");
         Switch(Lang.T("Ricorda ciò che copi", "Remember what you copy"), Lang.T("Gli ultimi testi e immagini, da incollare di nuovo. Solo in memoria: spegnendo il PC spariscono", "The latest texts and images, to paste again. In memory only: they are gone when the PC is turned off"), c.ClipboardHistory, v => Config.Set(x => x.ClipboardHistory = v));
+        Switch(Lang.T("Cerca anche tra i file", "Search your files too"), Lang.T("Solo per nome, senza Windows e i programmi. L'elenco resta in memoria", "By name only, leaving out Windows and programs. The list stays in memory"), c.FindFiles, v => Config.Set(x => x.FindFiles = v));
 
         Section(Lang.T("In gioco", "In game"));
         Row(Lang.T("Metriche dal bordo in alto", "Metrics from the top edge"), FrameCounter.IsAllowed
