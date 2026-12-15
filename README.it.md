@@ -61,7 +61,8 @@ Uscendo (`Ctrl+Alt+Shift+Q`) rimette tutto com'era. Non si collega a internet: v
 - **Impostazioni** (`Win+Alt+,`): colori, cornice, animazioni, tiling, pannelli e scorciatoie. Si applicano subito.
   Sono salvate in `%LOCALAPPDATA%\NovaShell\impostazioni.json`.
 - **Notifiche**: avviso in alto a destra ed elenco nel pannello. Per non vedere anche gli avvisi di Windows,
-  attiva lì *Non disturbare*.
+  attiva lì *Non disturbare*. Mentre giochi a schermo intero gli avvisi restano in silenzio, anche se usi l'altro schermo:
+  alla fine uno solo li riassume, e un clic apre l'elenco.
 - **Tiling** come Hyprland: ogni nuova finestra divide in due quella attiva, e le altre
   scivolano al loro posto.
 - **Tre disposizioni**: spirale, principale e pila (una finestra grande e le altre accanto), colonne. Si sceglie in Impostazioni → Finestre;

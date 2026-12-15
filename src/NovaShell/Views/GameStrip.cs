@@ -1,11 +1,8 @@
-using System.Collections.Specialized;
-using System.Diagnostics;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Documents;
 using System.Windows.Media;
 using System.Windows.Media.Animation;
-using System.Windows.Threading;
 using ManagedShell.AppBar;
 using NovaShell.Controls;
 using NovaShell.Services;
@@ -16,18 +13,9 @@ namespace NovaShell.Views;
 /// <summary>Linguetta dal bordo in alto con le metriche, mentre un gioco è a schermo intero. I clic passano al gioco.</summary>
 public sealed class GameStrip : Window
 {
-    /// <summary>Programmi che vanno a schermo intero senza essere giochi.</summary>
-    private static readonly HashSet<string> NotGames = new(StringComparer.OrdinalIgnoreCase)
-    {
-        "chrome", "msedge", "firefox", "opera", "brave", "vivaldi", "zen", "arc", "msedgewebview2",
-        "vlc", "mpc-hc", "mpc-hc64", "mpc-be", "mpc-be64", "potplayermini64", "mpv", "wmplayer", "video.ui", "microsoft.media.player", "plex",
-        "explorer", "applicationframehost", "lockapp", "spotify", "discord", "powerpnt", "obs64", "photos",
-        "vmconnect", "mstsc", "vmware", "virtualboxvm", "windowsterminal", "code", "claude", "steamwebhelper",
-    };
-
     private const double Depth = 34;
 
-    private readonly FullScreenHelper _fullScreen;
+    private readonly GameWatcher _watcher;
     private readonly Func<IntPtr, ScreenFrame?> _frameOf;
     private readonly GameStats _stats = new();
     private readonly StackPanel _row = new() { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Center, Margin = new Thickness(0, 0, 0, 2) };
@@ -35,12 +23,12 @@ public sealed class GameStrip : Window
     private readonly TextBlock _fps, _gpu, _heat, _cpu, _memory, _down, _up, _clock;
     private readonly FrameworkElement _gpuPart, _cpuPart, _memoryPart, _networkPart, _clockPart;
     private IntPtr _game;
-    private bool _queued, _measuring;
+    private bool _measuring;
 
     /// <param name="frameOf">La cornice su un monitor.</param>
-    public GameStrip(FullScreenHelper fullScreen, Func<IntPtr, ScreenFrame?> frameOf)
+    public GameStrip(GameWatcher watcher, Func<IntPtr, ScreenFrame?> frameOf)
     {
-        (_fullScreen, _frameOf) = (fullScreen, frameOf);
+        (_watcher, _frameOf) = (watcher, frameOf);
         Title = "NovaShell Metriche";
         WindowStyle = WindowStyle.None;
         AllowsTransparency = true;
@@ -73,7 +61,7 @@ public sealed class GameStrip : Window
         _panel = new DrawerPanel(AppBarEdge.Top, _row);
         Content = _panel;
 
-        _fullScreen.FullScreenApps.CollectionChanged += OnAppsChanged;
+        _watcher.Changed += Follow;
         Config.Changed += Follow;
         Follow();
     }
@@ -123,38 +111,11 @@ public sealed class GameStrip : Window
         return part;
     }
 
-    private void OnAppsChanged(object? sender, NotifyCollectionChangedEventArgs e)
-    {
-        // Lo stesso programma può essere tolto e rimesso subito: si guarda com'è finita
-        if (_queued) return;
-        _queued = true;
-        Dispatcher.BeginInvoke(() =>
-        {
-            _queued = false;
-            Follow();
-        }, DispatcherPriority.Background);
-    }
-
-    private static bool IsGame(IntPtr window)
-    {
-        uint id = NativeWindows.ProcessOf(window);
-        if (id == 0 || id == Environment.ProcessId) return false;
-        try
-        {
-            using var process = Process.GetProcessById((int)id);
-            return !NotGames.Contains(process.ProcessName);
-        }
-        catch (Exception ex) when (ex is ArgumentException or InvalidOperationException)
-        {
-            return false; // si è appena chiuso
-        }
-    }
-
     /// <summary>Si adegua al gioco davanti e alle impostazioni.</summary>
     private void Follow()
     {
         IntPtr before = _game;
-        _game = _fullScreen.FullScreenApps.Where(a => !a.screen.IsVirtualScreen).Select(a => a.hWnd).FirstOrDefault(IsGame);
+        _game = _watcher.Game;
 
         var c = Config.Current;
         if (_game == IntPtr.Zero || c.GameStats == GameStatsMode.Off)
@@ -235,7 +196,7 @@ public sealed class GameStrip : Window
 
     protected override void OnClosed(EventArgs e)
     {
-        _fullScreen.FullScreenApps.CollectionChanged -= OnAppsChanged;
+        _watcher.Changed -= Follow;
         Config.Changed -= Follow;
         _measuring = false;
         _stats.Close();

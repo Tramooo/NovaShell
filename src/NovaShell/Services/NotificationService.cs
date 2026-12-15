@@ -17,6 +17,8 @@ public sealed class NotificationService : IDisposable
 {
     private readonly DispatcherTimer _timer;
     private UserNotificationListener? _listener;
+    private readonly GameWatcher _games;
+    private readonly List<NotificationItem> _missed = []; // arrivate durante un gioco
     private bool _reading, _enabled, _firstRead = true;
 
     /// <summary>Dalla più recente.</summary>
@@ -30,9 +32,16 @@ public sealed class NotificationService : IDisposable
 
     public event Action? Changed;
     public event Action<NotificationItem>? Arrived;
+    /// <summary>È finito un gioco durante il quale ne sono arrivate più di una.</summary>
+    public event Action<IReadOnlyList<NotificationItem>>? Missed;
 
-    public NotificationService()
+    public NotificationService(GameWatcher games)
     {
+        _games = games;
+        _games.Changed += () =>
+        {
+            if (!_games.IsPlaying) Later.Run(1500, TellMissed); // passando un attimo a un'altra finestra il gioco può tornare subito
+        };
         _timer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(2) };
         _timer.Tick += async (_, _) => await Read();
         ApplySettings();
@@ -104,7 +113,10 @@ public sealed class NotificationService : IDisposable
             if (!_firstRead && arrived.Count > 0) HasUnseen = true;
             Changed?.Invoke();
             if (!_firstRead)
-                foreach (var item in arrived) Arrived?.Invoke(item);
+            {
+                if (_games.IsPlaying && Config.Current.QuietGames) _missed.AddRange(arrived);
+                else foreach (var item in arrived) Arrived?.Invoke(item);
+            }
         }
         catch (Exception ex)
         {
@@ -116,6 +128,15 @@ public sealed class NotificationService : IDisposable
             _firstRead = false;
             _reading = false;
         }
+    }
+
+    private void TellMissed()
+    {
+        if (_games.IsPlaying) return;
+        var missed = _missed.Where(m => Items.Any(i => i.Id == m.Id)).ToList(); // non quelle già tolte o lette altrove
+        _missed.Clear();
+        if (missed.Count == 1) Arrived?.Invoke(missed[0]);
+        else if (missed.Count > 1) Missed?.Invoke(missed);
     }
 
     private static async Task<NotificationItem?> Describe(UserNotification notification)
@@ -167,6 +188,7 @@ public sealed class NotificationService : IDisposable
 
     public void MarkSeen()
     {
+        _missed.Clear();
         if (!HasUnseen) return;
         HasUnseen = false;
         Changed?.Invoke();

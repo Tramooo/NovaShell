@@ -28,11 +28,18 @@ public sealed class Drawers
         _popoutView.Resized += () => _popout.SetLength(_popoutView.NeededHeight);
         var banner = new BannerView(notifications);
         _banner = new Drawer(frame, AppBarEdge.Right, banner, BannerView.Length, BannerView.Depth, DrawerAlign.Start);
+        // Niente avvisi sopra un film o un gioco, né mentre l'elenco è già davanti
+        bool CanShow() => Config.Current.Banners && !_quick.IsOpen && !NativeWindows.IsFullScreen(WindowTools.GetForegroundWindow());
         _showBanner = item =>
         {
-            // Niente avvisi sopra un film o un gioco, né mentre l'elenco è già davanti
-            if (!Config.Current.Banners || _quick.IsOpen || NativeWindows.IsFullScreen(WindowTools.GetForegroundWindow())) return;
+            if (!CanShow()) return;
             banner.Show(item);
+            _banner.OpenPassive();
+        };
+        _showMissed = items =>
+        {
+            if (!CanShow()) return;
+            banner.ShowMissed(items, ToggleQuick);
             _banner.OpenPassive();
         };
         var phone = new PhoneView();
@@ -40,7 +47,11 @@ public sealed class Drawers
         phone.Resized += () => _phone.SetLength(phone.NeededHeight);
         _bannerView = banner;
         _notifications = notifications;
-        if (frame.Screen.Primary) notifications.Arrived += _showBanner; // un avviso solo, non uno per schermo
+        if (frame.Screen.Primary) // un avviso solo, non uno per schermo
+        {
+            notifications.Arrived += _showBanner;
+            notifications.Missed += _showMissed;
+        }
 
         levels.BrightnessFound += () => _levels.SetDepth(LevelsView.DepthTwo);
         frame.EdgeHovered += edge =>
@@ -53,6 +64,7 @@ public sealed class Drawers
     private readonly BannerView _bannerView;
     private readonly NotificationService _notifications;
     private readonly Action<NotificationItem> _showBanner;
+    private readonly Action<IReadOnlyList<NotificationItem>> _showMissed;
 
     /// <summary>L'avviso e il riquadro del telefono non ci sono: possono stare insieme agli altri.</summary>
     private Drawer[] All => [_launcher, _dashboard, _levels, _session, _quick, _popout];
@@ -142,6 +154,7 @@ public sealed class Drawers
     public void Close()
     {
         _notifications.Arrived -= _showBanner;
+        _notifications.Missed -= _showMissed;
         _quickView.Detach();
         foreach (var drawer in All.Append(_banner).Append(_phone)) drawer.CloseForReal();
     }

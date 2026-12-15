@@ -75,6 +75,8 @@ public sealed class Config
     public bool MusicBars { get; set; } = true;
     public bool Notifications { get; set; } = true;
     public bool Banners { get; set; } = true;
+    /// <summary>Gli avvisi aspettano la fine del gioco, anche usando un altro schermo.</summary>
+    public bool QuietGames { get; set; } = true;
     /// <summary>Il launcher ricorda gli ultimi testi e immagini copiati.</summary>
     public bool ClipboardHistory { get; set; } = true;
 

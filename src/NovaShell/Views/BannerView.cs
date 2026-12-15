@@ -31,17 +31,28 @@ public sealed class BannerView : UserControl, IDrawerContent
         };
     }
 
-    public void Show(NotificationItem item)
+    public void Show(NotificationItem item) => Show(item, () => _notifications.Open(item), () => _notifications.Remove(item));
+
+    /// <summary>Un riassunto di quelle arrivate durante un gioco.</summary>
+    /// <param name="open">Apre l'elenco.</param>
+    public void ShowMissed(IReadOnlyList<NotificationItem> items, Action open)
+    {
+        string title = Lang.T($"{items.Count} notifiche mentre giocavi", $"{items.Count} notifications while you played");
+        string apps = string.Join(", ", items.GroupBy(i => i.App).Where(g => g.Key != "").OrderByDescending(g => g.Count()).Select(g => g.Count() > 1 ? $"{g.Key} ({g.Count()})" : g.Key));
+        Show(new NotificationItem(0, "NovaShell", null, title, apps, DateTime.Now, null), open, () => { });
+    }
+
+    private void Show(NotificationItem item, Action open, Action remove)
     {
         IsCapture = false;
         var card = QuickView.NotificationCard(item, () =>
         {
             CloseRequested?.Invoke();
-            _notifications.Open(item);
+            open();
         }, () =>
         {
             CloseRequested?.Invoke();
-            _notifications.Remove(item);
+            remove();
         });
         card.Margin = new Thickness(10, 4, 6, 4);
         card.VerticalAlignment = VerticalAlignment.Stretch;

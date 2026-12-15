@@ -310,6 +310,8 @@ public sealed class SettingsWindow : Window
         Section(Lang.T("Notifiche", "Notifications"));
         Switch(Lang.T("Leggi le notifiche di Windows", "Read Windows notifications"), Lang.T("Restano sul tuo PC", "They stay on your PC"), c.Notifications, v => Config.Set(x => x.Notifications = v));
         Switch(Lang.T("Avvisi di NovaShell", "NovaShell banners"), Lang.T("Compaiono in alto a destra, nello stile della shell", "Shown at the top right, in the style of the shell"), c.Banners, v => Config.Set(x => x.Banners = v));
+        if (c.Banners)
+            Switch(Lang.T("Silenzio mentre giochi", "Quiet while you play"), Lang.T("Gli avvisi aspettano la fine del gioco, anche se usi l'altro schermo. Poi uno solo li riassume", "Banners wait until the game ends, even if you use the other screen. Then a single one sums them up"), c.QuietGames, v => Config.Set(x => x.QuietGames = v));
         Action(Lang.T("Avvisi di Windows", "Windows banners"), Lang.T("Per non vederli doppi, attiva «Non disturbare» in Windows: le notifiche continuano ad arrivare qui", "To avoid seeing them twice, turn on «Do not disturb» in Windows: notifications still arrive here"),
             Lang.T("Apri", "Open"), () => Process.Start(new ProcessStartInfo("ms-settings:notifications") { UseShellExecute = true }));
     }
