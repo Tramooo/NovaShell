@@ -7,6 +7,8 @@ public sealed class ManagedWindow(IntPtr handle)
     public readonly IntPtr Handle = handle;
     public required ScreenSpace Screen;
     public int Workspace;
+    /// <summary>Il suo programma, come nelle regole; null finché non serve.</summary>
+    internal string? App;
     /// <summary>Schermo e workspace da cui viene, se il suo schermo è stato scollegato.</summary>
     public (ScreenSpace screen, int workspace)? Home;
     public bool IsShown = true, IsMinimized, IsMaximized;

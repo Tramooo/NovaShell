@@ -237,12 +237,15 @@ internal static class NativeWindows
     public static bool CanControl(IntPtr h) =>
         SetWindowPos(h, IntPtr.Zero, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE | SWP_ASYNC);
 
+    /// <summary>La finestra principale a cui appartiene un dialogo; sé stessa se non è un dialogo.</summary>
+    public static IntPtr OwnerOf(IntPtr h) => GetAncestor(h, 3);
+
     /// <summary>
     /// Le finestre di dialogo in vista, per finestra a cui appartengono. Passa in rassegna tutte quelle di Windows:
-    /// per un gruppo si chiede una volta sola.
+    /// per un gruppo si chiede una volta sola. Non quella tecnica del Terminale: a nasconderla, lui si riduce a icona.
     /// </summary>
     public static ILookup<IntPtr, IntPtr> VisibleDialogs() =>
-        AllVisible().Select(h => (h, owner: GetAncestor(h, 3))).Where(x => x.owner != x.h).ToLookup(x => x.owner, x => x.h);
+        AllVisible().Select(h => (h, owner: OwnerOf(h))).Where(x => x.owner != x.h && ClassOf(x.h) != "PseudoConsoleWindow").ToLookup(x => x.owner, x => x.h);
 
     /// <summary>Rettangolo che si vede, senza il bordo invisibile che Windows mette intorno alle finestre.</summary>
     public static PixelRect VisibleRect(IntPtr h) =>
@@ -286,7 +289,7 @@ internal static class NativeWindows
             SetWindowPos(h, IntPtr.Zero, r.Left, r.Top, r.Width, r.Height, SWP_NOZORDER | SWP_NOACTIVATE | SWP_ASYNC);
             return;
         }
-        // Nascosta e a icona (il Terminale ci si mette da solo): le si cambia il posto in cui tornerà.
+        // Nascosta e a icona (qualche programma ci si mette da solo): le si cambia il posto in cui tornerà.
         // Windows lo vuole rispetto allo spazio lasciato libero dalle barre
         var info = new MonitorInfo { Size = Marshal.SizeOf<MonitorInfo>() };
         GetMonitorInfo(MonitorFromPoint((long)((r.Top + r.Bottom) / 2) << 32 | (uint)((r.Left + r.Right) / 2), 2), ref info);

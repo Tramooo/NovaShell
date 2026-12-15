@@ -45,6 +45,38 @@ public sealed class TileTree
         }
     }
 
+    internal SavedTree Save(Func<ManagedWindow, SavedWindow> save)
+    {
+        SavedTile Write(TileNode n) => n.Window is { } window
+            ? new SavedTile(save(window), null, null, false, 0, false)
+            : new SavedTile(null, Write(n.First!), Write(n.Second!), n.SideBySide, n.Ratio, n.Even);
+        return new SavedTree(_kind, _shape.wide, _shape.main, _root == null ? null : Write(_root));
+    }
+
+    /// <param name="find">La finestra ancora aperta, o null: il suo spazio va a quella accanto.</param>
+    internal void Restore(SavedTree saved, Func<SavedWindow, ManagedWindow?> find)
+    {
+        bool missing = false;
+        TileNode? Read(SavedTile? tile)
+        {
+            if (tile == null) return null;
+            if (tile.Window != null)
+            {
+                var window = find(tile.Window);
+                missing |= window == null;
+                return window == null ? null : new TileNode { Window = window };
+            }
+            var (first, second) = (Read(tile.First), Read(tile.Second));
+            if (first == null || second == null) return first ?? second;
+            var split = new TileNode { SideBySide = tile.SideBySide, Ratio = tile.Ratio, Even = tile.Even, First = first, Second = second };
+            return first.Parent = second.Parent = split;
+        }
+        _root = Read(saved.Root);
+        (_kind, _shape) = (saved.Kind, (saved.Wide, saved.Main));
+        _mainSplit = saved.Kind == TileLayout.Main && _root is { Window: null } ? _root : null;
+        _outdated = missing && saved.Kind != TileLayout.Spiral;
+    }
+
     public IEnumerable<TileNode> Leaves => Walk(_root).Where(n => n.Window != null);
 
     /// <summary>Solo i riquadri che si vedono.</summary>

@@ -24,7 +24,7 @@ public sealed partial class WindowManager
         window.IsShown = shown;
         if (shown)
         {
-            // Il Terminale, nascosto, si riduce a icona da solo: chiedendogli di tornare com'era non perde tempo ad accorgersene
+            // Qualche programma, nascosto, si riduce a icona da solo: così torna com'era
             NativeWindows.Show(window.Handle, IsIconic(window.Handle) && !window.IsMinimized ? SW_SHOWNOACTIVATE : SW_SHOWNA);
             foreach (IntPtr dialog in window.HiddenDialogs) NativeWindows.Show(dialog);
             window.HiddenDialogs.Clear();
@@ -54,20 +54,29 @@ public sealed partial class WindowManager
         }
     }
 
+    /// <summary>Le finestre rimaste nascoste da una chiusura improvvisa, se ci sono ancora.</summary>
+    private static List<IntPtr> Leftovers()
+    {
+        var result = new List<IntPtr>();
+        if (!File.Exists(HiddenFile)) return result;
+        foreach (string line in File.ReadAllLines(HiddenFile))
+        {
+            // Il processo evita di mostrare una finestra nuova che ha riusato lo stesso numero
+            var parts = line.Split(' ');
+            if (parts.Length == 2 && long.TryParse(parts[0], out long h) && ProcessOf(new IntPtr(h)).ToString() == parts[1]) result.Add(new IntPtr(h));
+        }
+        return result;
+    }
+
     /// <summary>Riporta in vista le finestre rimaste nascoste se NovaShell è stata chiusa di colpo.</summary>
-    public static void ShowLeftovers()
+    /// <param name="except">Quelle già riprese nel loro workspace: l'elenco su file serve ancora a loro.</param>
+    public static void ShowLeftovers(IReadOnlySet<IntPtr>? except = null)
     {
         try
         {
-            if (!File.Exists(HiddenFile)) return;
-            foreach (string line in File.ReadAllLines(HiddenFile))
-            {
-                // Il processo evita di mostrare una finestra nuova che ha riusato lo stesso numero
-                var parts = line.Split(' ');
-                if (parts.Length == 2 && long.TryParse(parts[0], out long h) && ProcessOf(new IntPtr(h)).ToString() == parts[1])
-                    NativeWindows.Show(new IntPtr(h));
-            }
-            File.Delete(HiddenFile);
+            foreach (IntPtr h in Leftovers())
+                if (except?.Contains(h) != true) NativeWindows.Show(h);
+            if (except is not { Count: > 0 }) File.Delete(HiddenFile);
         }
         catch (Exception ex)
         {

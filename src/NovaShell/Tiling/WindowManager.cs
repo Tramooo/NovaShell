@@ -56,7 +56,11 @@ public sealed partial class WindowManager : IDisposable
         };
         // Rete di sicurezza: alcuni cambi (per esempio il pulsante Ingrandisci) non generano eventi
         _watchTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(1) };
-        _watchTimer.Tick += (_, _) => Scan();
+        _watchTimer.Tick += (_, _) =>
+        {
+            Scan();
+            SavePlaces();
+        };
     }
 
     internal bool IsOccupied(ScreenSpace screen, int workspace) =>
@@ -181,15 +185,18 @@ public sealed partial class WindowManager : IDisposable
 
     private void Start()
     {
-        ShowLeftovers();
+        var restored = RestorePlaces();
+        ShowLeftovers(restored);
         _hooks.Add(Listen(EVENT_FOREGROUND, EVENT_FOREGROUND, _eventProc));
         _hooks.Add(Listen(EVENT_MOVESIZESTART, EVENT_MOVESIZEEND, _eventProc));
         _hooks.Add(Listen(EVENT_MINIMIZESTART, EVENT_MINIMIZEEND, _eventProc));
         _hooks.Add(Listen(EVENT_CREATE, EVENT_HIDE, _eventProc));
         _hooks.Add(Listen(EVENT_CLOAKED, EVENT_UNCLOAKED, _eventProc));
         Theme.Changed += UpdateBorder;
+        if (restored.Count > 0) ShowRestored();
         Scan();
         OnForeground(WindowTools.GetForegroundWindow());
+        if (restored.Count > 0) Changed?.Invoke();
         _watchTimer.Start();
     }
 
@@ -543,6 +550,7 @@ public sealed partial class WindowManager : IDisposable
     private void Arrange()
     {
         if (_dragging) return;
+        _moved = true;
         foreach (var screen in _screens)
         {
             if (IsTiling && screen.IsReady) Arrange(screen, screen.Current);
@@ -599,6 +607,7 @@ public sealed partial class WindowManager : IDisposable
 
     private void UpdateBorder()
     {
+        _moved = true;
         var active = _active?.LastFocused[_active.Front];
         if (_bordered != null && _bordered != active) SetBorder(_bordered.Handle, null);
         _bordered = active;
@@ -610,6 +619,7 @@ public sealed partial class WindowManager : IDisposable
 
     public void Dispose()
     {
+        SavePlaces();
         IsClosing = true;
         _scanTimer.Stop();
         _watchTimer.Stop();

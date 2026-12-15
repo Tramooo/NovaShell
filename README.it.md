@@ -65,9 +65,10 @@ Uscendo (`Ctrl+Alt+Shift+Q`) rimette tutto com'era. Non si collega a internet: v
 - **Tiling** come Hyprland: ogni nuova finestra divide in due quella attiva, e le altre
   scivolano al loro posto.
 - **Tre disposizioni**: spirale, principale e pila (una finestra grande e le altre accanto), colonne. Si sceglie in Impostazioni → Finestre;
-  `Win+Alt+O` la cambia solo nel workspace in uso, fino al riavvio. Su uno schermo verticale si girano per il lato lungo.
+  `Win+Alt+O` la cambia solo nel workspace in uso. Su uno schermo verticale si girano per il lato lungo.
 - **Regole per le app** (Impostazioni → Finestre): per ogni programma scegli se resta libero, in quale workspace e su quale schermo si apre.
 - **9 workspace** per ogni schermo, con indicatore nella barra (clic o rotellina per cambiare). Scorrono in verticale, e con il mouse si trascinano.
+  Se NovaShell si riavvia, le finestre ancora aperte tornano nel loro workspace e al loro posto.
 - **Workspace a scomparsa**: metti da parte delle finestre e richiamale al centro dello schermo, sopra quello che stai facendo.
   Spariscono da sole se cambi workspace o clicchi fuori. Con una regola un programma si apre sempre lì.
 - **Panoramica dei workspace**: tutti i workspace dello schermo in colonna, con le finestre in diretta, e accanto in grande quello scelto. Un clic per andarci; trascinando una finestra la si sposta, anche dentro e fuori da quello a scomparsa.

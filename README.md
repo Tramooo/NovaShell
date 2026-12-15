@@ -47,8 +47,8 @@ Exiting (`Ctrl+Alt+Shift+Q`) puts everything back. It never goes online: see [PR
   It also finds windows that are already open, in any workspace, and takes you there; does sums such as `12*3.5` or `200+10%`, and `Enter` copies the result;
   and lists commands when you type `>`: wallpapers, settings, tiling, layout, lock, restart, shut down. The last two ask for a second `Enter`.
 - **Large clock** on the wallpaper, in four positions. You can turn it off in Settings.
-- **Tiling** in a spiral like Hyprland, with windows that slide into place and 9 workspaces on each screen.
-- **Three layouts**: spiral, main and stack, columns. Pick one in Settings → Windows; `Win+Alt+O` changes it in the current workspace only, until restart.
+- **Tiling** in a spiral like Hyprland, with windows that slide into place and 9 workspaces on each screen. If NovaShell restarts, the windows still open go back to their workspace and place.
+- **Three layouts**: spiral, main and stack, columns. Pick one in Settings → Windows; `Win+Alt+O` changes it in the current workspace only.
 - **App rules** (Settings → Windows): for each program, choose whether it floats, and which workspace and screen it opens on.
 - **Scratchpad**: set windows aside and call them back in the centre of the screen, above whatever you are doing. They hide again when you switch workspace or click outside.
 - **Workspace overview**: all the workspaces of the screen in a column, with their windows live, and the selected one large beside it. Click to go there, drag a window to move it, also in and out of the scratchpad.
