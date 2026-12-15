@@ -82,7 +82,7 @@ Uscendo (`Ctrl+Alt+Shift+Q`) rimette tutto com'era. Non si collega a internet: v
 - **Più schermi**: ognuno ha barra, cornice, pannelli e workspace suoi. Se ne scolleghi uno, le sue finestre passano
   al principale e tornano quando lo ricolleghi.
 - **Controlli di Windows** nella barra: lingua della tastiera, rete, Bluetooth, volume e batteria. Clic per aprire un riquadro accanto all'icona, clic destro per le impostazioni,
-  rotellina sul volume per regolarlo. I riquadri mostrano indirizzo e velocità della rete, dispositivi Bluetooth associati, uscite audio
+  rotellina sul volume per regolarlo. I riquadri mostrano indirizzo e velocità della rete, dispositivi Bluetooth associati, volume di ogni programma (clic sull'icona per il muto), uscite audio
   (clic per cambiarla) e carica della batteria. Quello della tastiera passa alla lingua successiva e compare se ne hai più di una; la predefinita si sceglie con il clic destro, in *Impostazioni avanzate della tastiera*. I tasti volume della tastiera mostrano il pannello di NovaShell invece di quello di Windows. Le icone dei programmi in background sono in un gruppo a parte.
 - **Colori di Windows** presi dallo sfondo: modalità scura e colore principale. Uscendo tornano i tuoi.
 - **Launcher** dal basso (tasto `Win` oppure `Alt+Spazio`): cerca tra tutte le app installate, sia classiche sia dello Store.

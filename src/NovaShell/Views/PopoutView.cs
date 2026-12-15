@@ -2,6 +2,7 @@ using System.Diagnostics;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
+using System.Windows.Media;
 using System.Windows.Threading;
 using NovaShell.Controls;
 using NovaShell.Services;
@@ -15,7 +16,7 @@ public enum Popout { Network, Bluetooth, Volume, Battery }
 public sealed class PopoutView : UserControl, IDrawerContent
 {
     public const double Depth = 310;
-    private const double MostHeight = 520;
+    private const double MostHeight = 680;
 
     private readonly SystemStatus _status;
     private readonly RadioService _radios = new();
@@ -200,13 +201,38 @@ public sealed class PopoutView : UserControl, IDrawerContent
         row.MouseWheel += (_, e) => _status.ChangeVolume(Math.Sign(e.Delta) * 0.02);
         _page.Children.Add(Ui.Card(row, new Thickness(6, 8, 14, 8)));
 
+        var mixer = new StackPanel();
+        var mixerCard = Ui.Card(mixer, new Thickness(6, 6, 14, 6));
+        mixerCard.Margin = new Thickness(0, 8, 0, 0);
+        _page.Children.Add(mixerCard);
+
         var outputs = new StackPanel { Margin = new Thickness(0, 8, 0, 0) };
         _page.Children.Add(outputs);
-        Open(Lang.T("Volume di ogni app", "Volume of each app"), "ms-settings:apps-volume");
+        Open(Lang.T("Uscita di ogni app", "Output of each app"), "ms-settings:apps-volume");
 
         List<AudioOutput>? last = null;
+        List<string>? lastApps = null;
+        var rows = new List<Action<AppSound>>();
         _refresh = () =>
         {
+            var apps = AppVolumes.Read();
+            var paths = apps.Select(a => a.Path).ToList();
+            bool changes = lastApps != null && lastApps.Count != paths.Count;
+            if (lastApps == null || !lastApps.SequenceEqual(paths))
+            {
+                lastApps = paths;
+                rows.Clear();
+                mixer.Children.Clear();
+                foreach (var app in apps)
+                {
+                    var (line, update) = MixerRow(app);
+                    mixer.Children.Add(line);
+                    rows.Add(update);
+                }
+                mixerCard.Visibility = apps.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
+            }
+            for (int i = 0; i < apps.Count; i++) rows[i](apps[i]);
+
             var (level, muted) = _status.Volume ?? (0, false);
             row.IsEnabled = _status.Volume != null;
             updating = true;
@@ -217,8 +243,12 @@ public sealed class PopoutView : UserControl, IDrawerContent
             glyph.Text = muted || _status.Volume == null ? "" : "";
 
             var found = AudioService.Outputs();
-            if (last != null && last.SequenceEqual(found)) return;
-            bool grows = last != null && last.Count != found.Count;
+            if (last != null && last.SequenceEqual(found))
+            {
+                if (changes && _open) Resized?.Invoke();
+                return;
+            }
+            bool grows = changes || (last != null && last.Count != found.Count);
             last = found;
             outputs.Children.Clear();
             if (found.Count == 0)
@@ -238,6 +268,63 @@ public sealed class PopoutView : UserControl, IDrawerContent
             }
             if (grows && _open) Resized?.Invoke();
         };
+    }
+
+    /// <summary>Un programma: l'icona lo rende muto, il cursore ne regola il volume.</summary>
+    /// <returns>La riga e come aggiornarla con i valori appena letti.</returns>
+    private (FrameworkElement line, Action<AppSound> update) MixerRow(AppSound app)
+    {
+        FrameworkElement picture = AppVolumes.IconOf(app) is { } icon ? new Image { Source = icon, Width = 20, Height = 20 } : Ui.Icon("\uE7F4", 16);
+        picture.Width = 20;
+        if (picture is Image) RenderOptions.SetBitmapScalingMode(picture, BitmapScalingMode.HighQuality);
+        Action<AppSound>? update = null;
+        var mute = Ui.Button(picture, () =>
+        {
+            app.ToggleMute();
+            update!(app);
+        });
+        mute.Padding = new Thickness(7);
+        var name = Ui.Text(app.Name, 12);
+        name.TextTrimming = TextTrimming.CharacterEllipsis;
+        name.ToolTip = app.Name;
+        var percent = Ui.Text("", 11, "SubtleTextBrush");
+        DockPanel.SetDock(percent, Dock.Right);
+        var slider = new Slider
+        {
+            Maximum = 1, SmallChange = 0.02, LargeChange = 0.1, IsMoveToPointEnabled = true, Focusable = false,
+            Style = (Style)FindResource("SlimSlider"), Height = 20,
+        };
+        bool updating = false;
+        slider.ValueChanged += (_, e) =>
+        {
+            if (updating) return;
+            app.SetLevel(e.NewValue);
+            update!(app);
+        };
+        slider.MouseWheel += (_, e) =>
+        {
+            slider.Value += Math.Sign(e.Delta) * 0.02;
+            e.Handled = true; // non deve anche scorrere il riquadro
+        };
+        var line = new DockPanel { Margin = new Thickness(0, 3, 0, 3) };
+        DockPanel.SetDock(mute, Dock.Left);
+        line.Children.Add(mute);
+        line.Children.Add(new StackPanel
+        {
+            Margin = new Thickness(6, 0, 0, 0),
+            Children = { new DockPanel { Children = { percent, name } }, slider },
+        });
+        update = now =>
+        {
+            app = now;
+            updating = true;
+            slider.Value = now.Level;
+            updating = false;
+            picture.Opacity = slider.Opacity = now.IsMuted ? 0.45 : 1;
+            percent.Text = now.IsMuted ? Lang.T("Muto", "Muted") : now.Level.ToString("P0", Lang.Culture);
+            mute.ToolTip = now.IsMuted ? Lang.T("Riattiva l'audio", "Unmute") : Lang.T("Muto", "Mute");
+        };
+        return (line, update);
     }
 
     // ---------- Batteria ----------

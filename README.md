@@ -62,7 +62,7 @@ Exiting (`Ctrl+Alt+Shift+Q`) puts everything back. It never goes online: see [PR
   An app rule can open a program there every time.
 - **Multiple screens**: each one has its own bar, frame, panels and workspaces.
 - **Windows controls** (keyboard language, network, Bluetooth, volume, battery) in the bar, separate from the icons of background apps.
-  Clicking one opens a small panel next to it: network address and speed, paired Bluetooth devices, audio outputs, battery charge. Right-click opens Windows settings. The keyboard volume keys show NovaShell's own panel.
+  Clicking one opens a small panel next to it: network address and speed, paired Bluetooth devices, volume of each app and audio outputs, battery charge. Right-click opens Windows settings. The keyboard volume keys show NovaShell's own panel.
 - **Colours from the wallpaper**, for NovaShell and, if you want, for Windows too.
 - **Settings** for colours, frame, animations, tiling, panels and shortcuts. Changes apply at once.
 - **English and Italian**: it follows the language of Windows, or you choose in Settings → System.

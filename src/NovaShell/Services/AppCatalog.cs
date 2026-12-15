@@ -6,7 +6,6 @@ using System.Windows;
 using System.Windows.Interop;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
-using ManagedShell.Common.Enums;
 using ManagedShell.Common.Helpers;
 
 namespace NovaShell.Services;
@@ -35,6 +34,25 @@ public static class AppCatalog
 {
     [DllImport("shell32.dll", CharSet = CharSet.Unicode)]
     private static extern int SHParseDisplayName(string name, IntPtr bindingContext, out IntPtr pidl, uint sfgaoIn, out uint psfgaoOut);
+
+    [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)]
+    private struct FileInfo
+    {
+        public IntPtr Icon;
+        public int Index;
+        public uint Attributes;
+        [MarshalAs(UnmanagedType.ByValTStr, SizeConst = 260)] public string DisplayName;
+        [MarshalAs(UnmanagedType.ByValTStr, SizeConst = 80)] public string TypeName;
+    }
+
+    [DllImport("shell32.dll", CharSet = CharSet.Unicode, EntryPoint = "SHGetFileInfoW")]
+    private static extern IntPtr SHGetFileInfo(IntPtr pidl, uint attributes, ref FileInfo info, int size, uint flags);
+
+    [DllImport("shell32.dll")]
+    private static extern int SHGetImageList(int size, ref Guid id, out IntPtr images);
+
+    [DllImport("comctl32.dll")]
+    private static extern IntPtr ImageList_GetIcon(IntPtr images, int index, uint flags);
 
     [DllImport("ole32.dll")]
     private static extern void CoTaskMemFree(IntPtr pv);
@@ -93,7 +111,7 @@ public static class AppCatalog
         try
         {
             if (SHParseDisplayName(path, IntPtr.Zero, out pidl, 0, out _) != 0) return null;
-            hIcon = IconHelper.GetIconByPidl(pidl, IconSize.ExtraLarge);
+            hIcon = IconOf(pidl);
             return ImageOf(hIcon);
         }
         catch (Exception ex)
@@ -106,6 +124,23 @@ public static class AppCatalog
             if (hIcon != IntPtr.Zero) DestroyIcon(hIcon);
             if (pidl != IntPtr.Zero) CoTaskMemFree(pidl);
         }
+    }
+
+    /// <summary>
+    /// L'icona da 48 punti. Non con IconHelper di ManagedShell: tiene da parte un oggetto legato al primo thread che lo usa,
+    /// e quando quello finisce (per esempio l'elenco delle app) non dà più icone a nessuno.
+    /// </summary>
+    private static IntPtr IconOf(IntPtr pidl)
+    {
+        const uint byPidl = 0x8, systemIndex = 0x4000, transparent = 1;
+        const int extraLarge = 2;
+        var info = new FileInfo();
+        if (SHGetFileInfo(pidl, 0, ref info, Marshal.SizeOf<FileInfo>(), byPidl | systemIndex) == IntPtr.Zero) return IntPtr.Zero;
+        var id = new Guid("46EB5926-582E-4017-9FDF-E8998DAA0950"); // IImageList
+        if (SHGetImageList(extraLarge, ref id, out IntPtr images) != 0) return IntPtr.Zero;
+        IntPtr icon = ImageList_GetIcon(images, info.Index, transparent);
+        Marshal.Release(images);
+        return icon;
     }
 
     private static ImageSource? ImageOf(IntPtr hIcon)

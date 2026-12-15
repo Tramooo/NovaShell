@@ -23,7 +23,7 @@ This data stays on your PC:
   that scans the code, which is new every time, and saves them in `Downloads`. They are not encrypted on the way: others on the same network could read them.
 - **Metrics in game**: while they are visible, NovaShell reads from Windows when the game draws each frame, and how busy the PC is.
   In memory only. Turn them off in Settings → Panels.
-- **Network, Bluetooth and audio**: network name, local address, traffic speed, names of paired devices and audio outputs, read from Windows
+- **Network, Bluetooth and audio**: network name, local address, traffic speed, names of paired devices, audio outputs and apps using sound, read from Windows
   for the bar and its panels. In memory only.
 - **Wallpapers**: NovaShell lists the pictures in the wallpaper folder, only while you are choosing one.
 - **Win and volume keys**: NovaShell intercepts the keyboard to recognise them. It does not record what you type.
@@ -53,7 +53,7 @@ Questi dati restano sul tuo PC:
   che inquadra il codice, ogni volta nuovo, e li salva in `Download`. Nel tragitto non sono cifrati: chi è nella stessa rete potrebbe leggerli.
 - **Metriche in gioco**: mentre si vedono, NovaShell legge da Windows quando il gioco disegna ogni fotogramma e quanto lavora il PC.
   Solo in memoria. Si disattivano in Impostazioni → Pannelli.
-- **Rete, Bluetooth e audio**: nome della rete, indirizzo locale, velocità del traffico, nomi dei dispositivi associati e delle uscite audio,
+- **Rete, Bluetooth e audio**: nome della rete, indirizzo locale, velocità del traffico, nomi dei dispositivi associati, delle uscite audio e dei programmi che usano l'audio,
   letti da Windows per la barra e i suoi riquadri. Solo in memoria.
 - **Sfondi**: NovaShell elenca le immagini nella cartella degli sfondi, solo mentre ne scegli uno.
 - **Tasto Win e tasti volume**: NovaShell intercetta la tastiera per riconoscerli. Non registra ciò che scrivi.
