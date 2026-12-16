@@ -1,5 +1,6 @@
 using System.ComponentModel;
 using System.Diagnostics;
+using System.IO;
 using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
 using System.Windows;
@@ -155,15 +156,18 @@ public static class AppCatalog
     /// Avvia l'app su un thread a parte: senza explorer l'attivazione di un'app UWP può restare
     /// in attesa per un minuto, e non deve bloccare barra e launcher.
     /// </summary>
-    public static void Launch(AppEntry app)
+    public static void Launch(AppEntry app) => Launch(app.Name, app.ParsingName.Contains('!') ? app.ParsingName : @"shell:AppsFolder\" + app.ParsingName);
+
+    /// <param name="target">Identificativo di un'app dello Store, oppure quello che aprirebbe Windows: un file o un indirizzo.</param>
+    public static void Launch(string name, string target)
     {
         var thread = new Thread(() =>
         {
-            if (TryLaunch(app)) return;
+            if (TryLaunch(name, target)) return;
             Application.Current?.Dispatcher.BeginInvoke(() => MessageBox.Show(
                 App.IsShellMode
-                    ? Lang.T($"{app.Name} non si è aperta. Alcune app di Windows funzionano solo con explorer attivo.", $"{app.Name} did not open. Some Windows apps only work while explorer is running.")
-                    : Lang.T($"{app.Name} non si è aperta. I dettagli sono nel log di NovaShell.", $"{app.Name} did not open. See the NovaShell log for details."),
+                    ? Lang.T($"{name} non si è aperta. Alcune app di Windows funzionano solo con explorer attivo.", $"{name} did not open. Some Windows apps only work while explorer is running.")
+                    : Lang.T($"{name} non si è aperta. I dettagli sono nel log di NovaShell.", $"{name} did not open. See the NovaShell log for details."),
                 "NovaShell", MessageBoxButton.OK, MessageBoxImage.Information));
         })
         { IsBackground = true, Name = "Avvio app" };
@@ -171,24 +175,24 @@ public static class AppCatalog
         thread.Start();
     }
 
-    private static bool TryLaunch(AppEntry app)
+    private static bool TryLaunch(string name, string target)
     {
         try
         {
             // L'AUMID delle app dello Store contiene '!': si attivano direttamente.
-            if (app.ParsingName.Contains('!'))
+            if (target.Contains('!') && !Path.IsPathRooted(target) && !target.StartsWith("shell:"))
             {
-                if (ShellHelper.ActivateApplication(app.ParsingName, string.Empty)) return true;
-                App.Log($"Attivazione non riuscita: {app.Name} ({app.ParsingName})");
+                if (ShellHelper.ActivateApplication(target, string.Empty)) return true;
+                App.Log($"Attivazione non riuscita: {name} ({target})");
                 return false;
             }
 
-            Process.Start(new ProcessStartInfo(@"shell:AppsFolder\" + app.ParsingName) { UseShellExecute = true });
+            Process.Start(new ProcessStartInfo(target) { UseShellExecute = true, WorkingDirectory = Path.IsPathRooted(target) ? Path.GetDirectoryName(target) : "" });
             return true;
         }
         catch (Exception ex)
         {
-            App.Log($"Avvio non riuscito: {app.Name} ({app.ParsingName})", ex);
+            App.Log($"Avvio non riuscito: {name} ({target})", ex);
             return false;
         }
     }

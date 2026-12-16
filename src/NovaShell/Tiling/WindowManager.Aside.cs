@@ -15,8 +15,18 @@ public sealed partial class WindowManager
     private ScreenSpace? _aside; // lo schermo su cui è aperto
     private DimWindow? _dim;
 
-    /// <summary>C'è almeno una finestra messa da parte.</summary>
-    public bool HasAside => _windows.Values.Any(w => w.Workspace == Aside);
+    private const int LongestReturn = 5000; // ms per tornare: dopo, aprirsi sopra quello che si sta facendo disturberebbe
+    private readonly List<TrayApp> _inTray = new(); // l'ultima chiusa è in fondo
+    private (string app, long until)? _recalled;
+
+    /// <summary>Un programma messo da parte che, chiuso, è rimasto acceso nel tray con la finestra nascosta.</summary>
+    private sealed record TrayApp(IntPtr Handle, uint Process, string App, string Name, string Target)
+    {
+        public bool IsAlive => IsWindow(Handle) && ProcessOf(Handle) == Process;
+    }
+
+    /// <summary>C'è almeno una finestra messa da parte, o un programma nel tray da richiamare.</summary>
+    public bool HasAside => _windows.Values.Any(w => w.Workspace == Aside) || _inTray.Count > 0;
 
     internal bool IsAsideOpen(ScreenSpace screen) => _aside == screen;
 
@@ -47,7 +57,42 @@ public sealed partial class WindowManager
         if (_dragging) return;
         LeaveOverview(now: true);
         if (_aside != null) CloseAside(focus: true);
-        else OpenAside(screen);
+        else if (_windows.Values.Any(w => w.Workspace == Aside)) OpenAside(screen);
+        else Recall(screen);
+    }
+
+    /// <summary>Da chiamare prima di dimenticare una finestra messa da parte che si è nascosta da sola.</summary>
+    private void RememberInTray(ManagedWindow window)
+    {
+        IntPtr h = window.Handle;
+        string app = AppOf(h), id = IdOf(h);
+        // Le app dello Store si avviano con l'identificativo, le altre dal loro file
+        if ((id.Contains('!') ? id : PathOf(h)) is not { } target || app.Length == 0) return;
+        _inTray.RemoveAll(t => t.Handle == h);
+        _inTray.Add(new TrayApp(h, ProcessOf(h), app, NameOf(h, app), target));
+        // Se la finestra era appena riapparsa non l'ha chiusa nessuno: è il programma che ci mette troppo a mostrarla
+        App.Log($"{app} è nel tray, nascosta {Environment.TickCount64 - window.ChangedAt} ms dopo essere stata mostrata: la richiama il workspace a scomparsa");
+    }
+
+    /// <summary>
+    /// Non c'è niente da parte, ma un programma è ancora nel tray: riavviarlo gli fa mostrare la finestra che ha già.
+    /// Mostrarla noi no, perché lui continuerebbe a crederla chiusa.
+    /// </summary>
+    private void Recall(ScreenSpace screen)
+    {
+        _inTray.RemoveAll(t => !t.IsAlive);
+        if (_inTray.LastOrDefault() is not { } last) return;
+        Activate(screen);
+        _recalled = (last.App, Environment.TickCount64 + LongestReturn);
+        AppCatalog.Launch(last.Name, last.Target);
+    }
+
+    /// <summary>Vero se è la finestra del programma appena richiamato.</summary>
+    private bool IsRecalled(IntPtr h)
+    {
+        if (_recalled is not { } recalled || !AppOf(h).Equals(recalled.app, StringComparison.OrdinalIgnoreCase)) return false;
+        _recalled = null;
+        return Environment.TickCount64 < recalled.until;
     }
 
     /// <summary>Mette da parte la finestra attiva, o la riporta nel workspace in uso se lo era già.</summary>

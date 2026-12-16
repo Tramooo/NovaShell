@@ -297,6 +297,7 @@ public sealed partial class WindowManager : IDisposable
                 bool minimized = IsIconic(h);
                 if (settled && (!IsWindowVisible(h) || IsCloaked(h)))
                 {
+                    if (window.Workspace == Aside) RememberInTray(window);
                     Forget(window); // chiusa nel tray
                     changed = true;
                     continue;
@@ -329,11 +330,13 @@ public sealed partial class WindowManager : IDisposable
         foreach (IntPtr h in AllVisible())
         {
             if (_windows.ContainsKey(h) || _ignored.Contains(h) || !IsAppWindow(h) || ScreenAt(MonitorOf(h)) is not { } screen) continue;
-            if (CanControl(h)) Add(h, screen);
-            else _ignored.Add(h);
+            if (!CanControl(h)) _ignored.Add(h);
+            else if (IsRecalled(h)) wanted = Add(h, ActiveScreen, recalled: true);
+            else Add(h, screen);
             changed = true;
         }
         _ignored.RemoveWhere(h => !IsWindow(h));
+        if (_inTray.RemoveAll(t => !t.IsAlive) > 0) changed = true; // spento del tutto
 
         if (now - _shownAt < 1000) Reappeared?.Invoke();
         if (wanted != null) Reveal(wanted);
@@ -418,14 +421,16 @@ public sealed partial class WindowManager : IDisposable
         if (Environment.TickCount64 < awaited.until && WindowTools.GetForegroundWindow() == awaited.from) Focus(h);
     }
 
-    private void Add(IntPtr h, ScreenSpace screen)
+    /// <param name="recalled">Torna nel workspace a scomparsa, anche se ci era stata messa a mano.</param>
+    private ManagedWindow Add(IntPtr h, ScreenSpace screen, bool recalled = false)
     {
+        _inTray.RemoveAll(t => t.Handle == h);
         var rule = RuleFor(h);
         bool moved = false;
-        if (rule?.Screen is { Length: > 0 } name && _screens.FirstOrDefault(s => s.Name == name) is { IsReady: true } wanted)
+        if (!recalled && rule?.Screen is { Length: > 0 } name && _screens.FirstOrDefault(s => s.Name == name) is { IsReady: true } wanted)
             (moved, screen) = (wanted != screen, wanted);
         if (rule?.Aside == true && _aside != null) screen = _aside;
-        int workspace = rule switch { { Aside: true } => Aside, { Workspace: > 0 } => rule.Workspace - 1, _ => screen.Current };
+        int workspace = recalled ? Aside : rule switch { { Aside: true } => Aside, { Workspace: > 0 } => rule.Workspace - 1, _ => screen.Current };
         bool here = IsHere(screen, workspace);
 
         var window = new ManagedWindow(h) { Screen = screen, Workspace = workspace, IsMinimized = IsIconic(h) };
@@ -437,7 +442,7 @@ public sealed partial class WindowManager : IDisposable
         if (moved && !window.IsMinimized && (!IsTiling || screen.Trees[workspace].Find(window) == null)) Center(window);
         FocusAwaited(h);
         if (h == WindowTools.GetForegroundWindow()) OnForeground(h);
-        if (!here) SendAway(window, opening);
+        if (!here && !recalled) SendAway(window, opening);
         else if (!IsTiling && workspace != Aside || screen.Trees[workspace].Find(window) == null) Arrival.Placed(h);
 
         // Molti programmi ripristinano la loro posizione appena dopo essersi aperti
@@ -446,6 +451,7 @@ public sealed partial class WindowManager : IDisposable
             if (_windows.ContainsValue(window)) Measure(window); // ora i suoi bordi sono quelli definitivi
             Arrange();
         });
+        return window;
     }
 
     private static AppRule? RuleFor(IntPtr h)
